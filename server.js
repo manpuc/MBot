@@ -8,30 +8,54 @@ if (!process.env.DISCORD_BOT_TOKEN) {
 const http = require("http");
 const querystring = require("node:querystring");
 
+const MAX_PAYLOAD_SIZE = 64 * 1024; // 最大64KB
+
 http
   .createServer(function(req, res) {
-    if (req.method == "POST") {
+    if (req.method === "POST") {
       let data = "";
+      let isTooLarge = false;
+
       req.on("data", function(chunk) {
         data += chunk;
+        if (data.length > MAX_PAYLOAD_SIZE) {
+          isTooLarge = true;
+          res.writeHead(413, { "Content-Type": "text/plain" });
+          res.end("Payload Too Large");
+          req.destroy();
+        }
       });
+
       req.on("end", function() {
+        if (isTooLarge) return;
+
         if (!data || data.trim() === "") {
+          res.writeHead(400, { "Content-Type": "text/plain" });
           res.end("No post data");
           return;
         }
-        let dataObject = querystring.parse(data);
-        console.log("post:" + dataObject.type);
-        if (dataObject.type == "wake") {
-          console.log("Woke up in post");
-          res.statusCode = 200;
-          res.end("OK"); // UptimeRobot用
-          return;
+
+        try {
+          let dataObject = querystring.parse(data);
+          console.log("post:" + dataObject.type);
+          if (dataObject.type === "wake") {
+            console.log("Woke up in post");
+            res.writeHead(200, { "Content-Type": "text/plain" });
+            res.end("OK"); // UptimeRobot用
+            return;
+          }
+          res.writeHead(200, { "Content-Type": "text/plain" });
+          res.end("OK");
+        } catch {
+          res.writeHead(400, { "Content-Type": "text/plain" });
+          res.end("Bad Request");
         }
-        res.statusCode = 200;
-        res.end("OK");
       });
-    } else if (req.method == "GET") {
+
+      req.on("error", function(err) {
+        console.error("HTTP request error:", err);
+      });
+    } else if (req.method === "GET") {
       res.writeHead(200, { "Content-Type": "text/plain" });
       res.end("Discord Bot is Operating!");
     } else {

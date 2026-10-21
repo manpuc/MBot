@@ -81,12 +81,12 @@ module.exports = {
           collector.stop('ended');
           try {
             await interaction.editReply({ 
-              content: `🔔 ${interaction.user} タイマーが終了しました！`,
+              content: `${interaction.user} タイマーが終了しました！`,
               embeds: [createEmbed("終了")], 
               components: [] 
             });
             // メンション付きで通知
-            await interaction.followUp({ content: `🔔 タイマー終了！ (${initialMins}分${initialSecs}秒)` });
+            await interaction.followUp({ content: `タイマー終了！ (${initialMins}分${initialSecs}秒)` });
           } catch (e) {}
         }
       }, 1000);
@@ -99,7 +99,7 @@ module.exports = {
 
       collector.on('collect', async (i) => {
         if (i.user.id !== authorId) {
-          return i.reply({ content: "❌ このタイマーは作成者のみ操作可能です。", ephemeral: true });
+          return i.reply({ content: "このタイマーは作成者のみ操作可能です。", ephemeral: true });
         }
 
         if (i.customId === 'timer-cancel') {
@@ -108,7 +108,7 @@ module.exports = {
           return await i.update({ 
             embeds: [createEmbed("キャンセル")], 
             components: [], 
-            content: "🚫 タイマーをキャンセルしました。" 
+            content: "タイマーをキャンセルしました。" 
           });
         }
 

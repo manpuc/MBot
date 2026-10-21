@@ -6,7 +6,6 @@ module.exports = {
     description: "Banされたメンバーのリストを表示します",
   },
   async execute(interaction) {
-    // サーバー内でのみ使用可能
     if (!interaction.inGuild()) {
       await interaction.reply({ content: "このコマンドはサーバー内で使用してください。", ephemeral: true });
       return;
@@ -15,33 +14,46 @@ module.exports = {
     const member = interaction.member;
 
     if (!member.permissions.has(PermissionFlagsBits.BanMembers)) {
-      await interaction.reply({ content: "必要な権限がありません。", ephemeral: true });
+      await interaction.reply({ content: "必要な権限（メンバーをBAN）がありません。", ephemeral: true });
       return;
     }
+
+    await interaction.deferReply({ ephemeral: true });
 
     const guild = interaction.guild;
 
     try {
       const bannedMembers = await guild.bans.fetch();
       if (bannedMembers.size === 0) {
-        await interaction.reply({ content: "Banされたメンバーはいません。", ephemeral: true });
+        await interaction.editReply({ content: "Banされたメンバーはいません。" });
         return;
       }
 
-      const banList = bannedMembers.map(ban => {
+      let description = "";
+      let count = 0;
+      const MAX_LENGTH = 3800; // 4096文字制限に余裕をもたせる
+
+      for (const [, ban] of bannedMembers) {
         const username = ban.user.tag.replace(/#0$/, '');
-        return `**ユーザー:** ${username}\n**理由:** ${ban.reason || "なし"}\n------------------`;
-      });
+        const entry = `**${username}** (${ban.user.id})\n理由: ${ban.reason || "なし"}\n\n`;
+        if (description.length + entry.length > MAX_LENGTH) {
+          const remaining = bannedMembers.size - count;
+          description += `...他 ${remaining} 人のBANメンバーがいます。`;
+          break;
+        }
+        description += entry;
+        count++;
+      }
 
       const embed = new EmbedBuilder()
         .setColor("E841C4")
-        .setTitle("Banリスト")
-        .setDescription(banList.join("\n"));
+        .setTitle(`Banリスト (合計: ${bannedMembers.size}人)`)
+        .setDescription(description || "リストが空です。");
 
-      await interaction.reply({ embeds: [embed], ephemeral: true });
+      await interaction.editReply({ embeds: [embed] });
     } catch (error) {
-      console.error(error);
-      await interaction.reply({ content: "Banリストを取得できませんでした。", ephemeral: true });
+      console.error("Banリスト取得エラー:", error);
+      await interaction.editReply({ content: "Banリストを取得できませんでした。BotにBANの閲覧権限があるか確認してください。" });
     }
   },
 };

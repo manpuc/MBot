@@ -1,24 +1,36 @@
 const { EmbedBuilder, ChannelType } = require("discord.js");
 
 module.exports = {
-  data: { name: "server-info", description: "サーバーに関する情報を表示します" },
+  data: {
+    name: "server-info",
+    description: "サーバーの基本情報や参加人数、チャンネル数を表示します",
+  },
   async execute(interaction) {
+    if (!interaction.inGuild()) {
+      return interaction.reply({ content: "このコマンドはサーバー内でのみ使用できます。", ephemeral: true });
+    }
+
     const guild = interaction.guild;
-    if (!guild) return interaction.reply({ content: "サーバー内でのみ使用可能です。", ephemeral: true });
+    const createdUnix = Math.floor(guild.createdTimestamp / 1000);
+
+    const textChannels = guild.channels.cache.filter(c => c.type === ChannelType.GuildText).size;
+    const voiceChannels = guild.channels.cache.filter(c => c.type === ChannelType.GuildVoice).size;
+    const categories = guild.channels.cache.filter(c => c.type === ChannelType.GuildCategory).size;
 
     const embed = new EmbedBuilder()
-      .setColor("E841C4")
-      .setTitle("サーバー情報")
-      .setThumbnail(guild.iconURL({ dynamic: true }))
+      .setColor("#E841C4")
+      .setTitle(`${guild.name} のサーバー情報`)
+      .setThumbnail(guild.iconURL({ dynamic: true, size: 256 }))
       .addFields(
-        { name: "サーバー名", value: guild.name, inline: true },
-        { name: "サーバーID", value: guild.id, inline: true },
-        { name: "作成日", value: guild.createdAt.toISOString(), inline: true },
-        { name: "テキストチャンネル数", value: guild.channels.cache.filter(c => c.type === ChannelType.GuildText).size.toString(), inline: true },
-        { name: "ボイスチャンネル数", value: guild.channels.cache.filter(c => c.type === ChannelType.GuildVoice).size.toString(), inline: true },
-        { name: "カテゴリー数", value: guild.channels.cache.filter(c => c.type === ChannelType.GuildCategory).size.toString(), inline: true },
-        { name: "絵文字数", value: guild.emojis.cache.size.toString(), inline: true }
-      );
+        { name: "サーバーID", value: `\`${guild.id}\``, inline: true },
+        { name: "サーバー所有者", value: `<@${guild.ownerId}>`, inline: true },
+        { name: "作成日", value: `<t:${createdUnix}:F> (<t:${createdUnix}:R>)`, inline: false },
+        { name: "メンバー総数", value: `**${guild.memberCount.toLocaleString()}** 人`, inline: true },
+        { name: "ロール数", value: `**${guild.roles.cache.size}** 個`, inline: true },
+        { name: "絵文字・スタンプ数", value: `**${guild.emojis.cache.size}** 個`, inline: true },
+        { name: "チャンネル構成", value: `テキスト: ${textChannels} / ボイス: ${voiceChannels} / カテゴリ: ${categories}`, inline: false }
+      )
+      .setTimestamp();
 
     await interaction.reply({ embeds: [embed] });
   },

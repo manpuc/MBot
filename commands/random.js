@@ -1,29 +1,49 @@
-const { EmbedBuilder } = require("discord.js");
+const { EmbedBuilder, ApplicationCommandOptionType } = require("discord.js");
 
 module.exports = {
   data: {
     name: "random",
-    description: "入力された内容をランダムで一つ決めます",
+    description: "入力されたスペース区切りの選択肢の中からランダムに1つ選びます",
     options: [
-      { name: "choices", description: "選択肢を入力してください", type: 3, required: true },
-      { name: "title", description: "タイトルを入力してください", type: 3, required: true },
+      {
+        name: "choices",
+        description: "スペース区切りで選択肢を入力 (例: カレー ラーメン 寿司)",
+        type: ApplicationCommandOptionType.String,
+        required: true,
+      },
+      {
+        name: "title",
+        description: "お題・タイトル（任意、例: 今日の昼ご飯）",
+        type: ApplicationCommandOptionType.String,
+        required: false,
+      },
     ],
   },
   async execute(interaction) {
-    const choices = interaction.options.getString("choices")?.split(" ");
-    const title = interaction.options.getString("title");
+    const rawChoices = interaction.options.getString("choices");
+    const title = interaction.options.getString("title") || "ランダム抽選結果";
 
-    if (!choices || !title) return interaction.reply({ content: "選択肢とタイトルは必須です。", ephemeral: true });
+    const choices = rawChoices.trim().split(/\s+/).filter(c => c.length > 0);
+
+    if (choices.length < 2) {
+      return interaction.reply({
+        content: "スペースで区切って2つ以上の選択肢を入力してください。\n例: `/random choices: カレー ラーメン 寿司`",
+        ephemeral: true,
+      });
+    }
 
     const randomChoice = choices[Math.floor(Math.random() * choices.length)];
 
     const embed = new EmbedBuilder()
+      .setColor("#E841C4")
       .setTitle(title)
-      .setColor("E841C4")
-      //.setDescription("ランダムな選択肢はこちら")
-      .addFields({ name: "でーん", value: randomChoice });
-      await interaction.reply({ embeds: [embed] });
-    //await interaction.channel.send({ embeds: [embed] });
-    //await interaction.reply({ content: "ランダム選択を送信しました！", ephemeral: true });
+      .addFields(
+        { name: "選ばれた項目", value: `**${randomChoice}**` },
+        { name: "選択肢一覧", value: choices.map(c => `• ${c}`).join("\n") }
+      )
+      .setFooter({ text: `全 ${choices.length} 件から選定` })
+      .setTimestamp();
+
+    await interaction.reply({ embeds: [embed] });
   },
 };

@@ -1,31 +1,70 @@
-const { EmbedBuilder } = require("discord.js");
+const { EmbedBuilder, ApplicationCommandOptionType } = require("discord.js");
 const axios = require("axios");
+const { isPrivateIp } = require("../utils/ssrfValidator");
+const net = require("net");
 
 module.exports = {
-  data: { name: "whois", description: "URL/IPからWhois情報を取得します", options: [{ name: "url", type: 3, description: "対象URL/IP", required: true }] },
+  data: {
+    name: "whois",
+    description: "指定されたドメインまたはIPアドレスのWhois情報を表示します",
+    options: [
+      {
+        name: "target",
+        description: "調査したいドメインまたはIPアドレス (例: google.com, 8.8.8.8)",
+        type: ApplicationCommandOptionType.String,
+        required: true,
+      },
+    ],
+  },
   async execute(interaction) {
-    try {
-      await interaction.deferReply({ ephemeral: true });
-      let input = interaction.options.getString("url");
-      if (!/^https?:\/\//i.test(input)) input = "http://" + input;
-      const ip = new URL(input).hostname;
+    await interaction.deferReply({ ephemeral: true });
 
-      const res = await axios.get(`https://ipwhois.app/json/${ip}`);
+    let rawInput = interaction.options.getString("target").trim();
+    if (!/^https?:\/\//i.test(rawInput)) {
+      rawInput = "http://" + rawInput;
+    }
+
+    let host;
+    try {
+      host = new URL(rawInput).hostname;
+    } catch {
+      return interaction.editReply("有効なドメインまたはIPアドレスを入力してください。");
+    }
+
+    if (net.isIP(host) && isPrivateIp(host)) {
+      return interaction.editReply("プライベートIPアドレスは調査できません。");
+    }
+
+    try {
+      const res = await axios.get(`https://ipwhois.app/json/${host}`, { timeout: 8000 });
       const data = res.data;
 
+      if (!data.success && data.message) {
+        throw new Error(data.message);
+      }
+
       const embed = new EmbedBuilder()
-        .setColor("E841C4")
-        .setTitle("Whois情報")
+        .setColor("#E841C4")
+        .setTitle(`Whois情報: ${host}`)
         .addFields(
-          { name: "IP / ドメイン", value: ip },
-          { name: "国", value: data.country || "不明" },
-          { name: "会社 / ISP", value: data.org || "不明" },
-          { name: "AS番号", value: data.asn || "不明" }
-        );
+          { name: "IPアドレス", value: data.ip || "不明", inline: true },
+          { name: "国・地域", value: `${data.country || "不明"} (${data.country_code || "-"})`, inline: true },
+          { name: "都市", value: data.city || "不明", inline: true },
+          { name: "ISP / 組織", value: data.isp || data.org || "不明", inline: true },
+          { name: "AS番号", value: data.asn || "不明", inline: true },
+          { name: "タイムゾーン", value: data.timezone || "不明", inline: true }
+        )
+        .setFooter({ text: "Powered by ipwhois.app" })
+        .setTimestamp();
 
       await interaction.editReply({ embeds: [embed] });
     } catch (err) {
-      await interaction.editReply({ embeds: [new EmbedBuilder().setColor("FF0000").setDescription(`エラー: ${err.message}`)] });
+      console.error("Whois error:", err);
+      const errEmbed = new EmbedBuilder()
+        .setColor("#E74C3C")
+        .setTitle("エラー")
+        .setDescription(`Whois情報の取得に失敗しました: ${err.message}`);
+      await interaction.editReply({ embeds: [errEmbed] });
     }
   },
 };

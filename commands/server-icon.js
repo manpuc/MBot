@@ -1,36 +1,35 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require("discord.js");
 
 module.exports = {
-  data: { name: "server-icon", description: "サーバーのアイコン画像をダウンロードします" },
+  data: {
+    name: "server-icon",
+    description: "サーバーのアイコン画像を表示・ダウンロードします",
+  },
   async execute(interaction) {
     if (!interaction.inGuild()) {
-      const errEmbed = new EmbedBuilder()
-        .setColor("FF0000")
-        .setTitle("エラー")
-        .setDescription("サーバー内でのみ使用できます。");
-      return await interaction.reply({ embeds: [errEmbed], ephemeral: true });
+      return interaction.reply({ content: "このコマンドはサーバー内でのみ使用できます。", ephemeral: true });
     }
 
     const guild = interaction.guild;
     const iconURL = guild.iconURL({ format: "png", dynamic: true, size: 1024 });
 
     if (!iconURL) {
-      const errEmbed = new EmbedBuilder()
-        .setColor("FF0000")
-        .setTitle("エラー")
-        .setDescription("サーバーアイコンが見つかりません。\nサーバーアイコンが設定されているか確認してください。");
-      return await interaction.reply({ embeds: [errEmbed], ephemeral: true });
+      return interaction.reply({ content: "このサーバーにはアイコンが設定されていません。", ephemeral: true });
     }
 
     const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel("アイコンをダウンロード").setStyle(ButtonStyle.Link).setURL(iconURL)
+      new ButtonBuilder()
+        .setLabel("アイコンを開く (1024px)")
+        .setStyle(ButtonStyle.Link)
+        .setURL(iconURL)
     );
 
     const embed = new EmbedBuilder()
-      .setColor("E841C4")
+      .setColor("#E841C4")
       .setTitle(`${guild.name} のサーバーアイコン`)
-      .setImage(iconURL);
+      .setImage(iconURL)
+      .setTimestamp();
 
-    await interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
+    await interaction.reply({ embeds: [embed], components: [row] });
   },
 };

@@ -11,6 +11,8 @@ const { REST } = require("@discordjs/rest");
 const { Routes } = require("discord-api-types/v10");
 
 // ─────────────── コマンド関連 ───────────────
+const { getCommandDescLocalizations, t } = require("./utils/i18n");
+
 const commandsFolder = path.join(__dirname, "commands");
 const commandFiles = fs.readdirSync(commandsFolder).filter(file => file.endsWith(".js"));
 
@@ -19,8 +21,17 @@ const commandMap = new Map();
 
 for (const file of commandFiles) {
   const command = require(path.join(commandsFolder, file));
-  commands.push(command.data);
-  commandMap.set(command.data.name, command);
+  const rawData = typeof command.data.toJSON === "function" ? command.data.toJSON() : { ...command.data };
+  
+  // コマンドの多言語説明文（日英中韓）を自動付与
+  const locKey = rawData.name.replace(/-/g, "_");
+  const localizations = getCommandDescLocalizations(locKey);
+  if (localizations["en-US"] && !localizations["en-US"].startsWith("commands.")) {
+    rawData.description_localizations = localizations;
+  }
+
+  commands.push(rawData);
+  commandMap.set(rawData.name, command);
 }
 
 // REST API でアプリケーションコマンドを登録
@@ -32,11 +43,12 @@ async function registerCommands() {
       Routes.applicationCommands(process.env.DISCORD_BOT_CLIENT_ID),
       { body: commands }
     );
-    console.log("✅ Successfully registered application commands.");
+    console.log("✅ Successfully registered application commands with i18n localizations.");
   } catch (error) {
     console.error("❌ Error registering commands:", error);
   }
 }
+
 
 // ─────────────── Discord Client ───────────────
 const client = new Client({
@@ -94,6 +106,16 @@ client.on("ready", async () => {
 const cooldowns = new Map(); // ユーザーID -> 最後に使った時間
 const COOLDOWN_SECONDS = 2; // クールダウン時間（秒）
 
+// 定期的にクールダウンMapから期限切れエントリを削除（メモリリーク防止）
+setInterval(() => {
+  const now = Date.now();
+  for (const [userId, lastTime] of cooldowns.entries()) {
+    if (now - lastTime > COOLDOWN_SECONDS * 1000) {
+      cooldowns.delete(userId);
+    }
+  }
+}, 60 * 1000);
+
 client.on("interactionCreate", async interaction => {
   if (!interaction.isCommand()) return;
 
@@ -103,13 +125,13 @@ client.on("interactionCreate", async interaction => {
   if (cooldowns.has(userId)) {
     const expirationTime = cooldowns.get(userId) + COOLDOWN_SECONDS * 1000;
     if (now < expirationTime) {
-      const remaining = Math.ceil((expirationTime - now) / 1000);
+      const remaining = Math.max(1, Math.ceil((expirationTime - now) / 1000));
       
-      // クールダウン延長：ここで現在時刻を更新
+      // クールダウン延長：現在時刻を更新
       cooldowns.set(userId, now);
 
       return interaction.reply({
-        content: `⏳ クールダウン中です。あと 3 秒後再度お試しください。`,
+        content: `⏳ クールダウン中です。あと ${remaining} 秒後再度お試しください。`,
         ephemeral: true
       });
     }
@@ -121,17 +143,21 @@ client.on("interactionCreate", async interaction => {
   const command = commandMap.get(interaction.commandName);
   if (!command) return;
 
+  // 実行時多言語翻訳ヘルパーを interaction にバインド
+  interaction.t = (key, params) => t(interaction.locale, key, params);
+
   try {
     await command.execute(interaction);
   } catch (err) {
     console.error("⚠ コマンド実行エラー:", err);
+    const errorMsg = interaction.t("common.unexpected_error");
     try {
       if (interaction.deferred) {
-        await interaction.editReply("コマンド実行中にエラーが発生しました。");
+        await interaction.editReply(errorMsg);
       } else if (interaction.replied) {
-        await interaction.followUp({ content: "コマンド実行中にエラーが発生しました。", ephemeral: true });
+        await interaction.followUp({ content: errorMsg, ephemeral: true });
       } else {
-        await interaction.reply({ content: "コマンド実行中にエラーが発生しました。", ephemeral: true });
+        await interaction.reply({ content: errorMsg, ephemeral: true });
       }
     } catch (finalErr) {
       console.error("⚠ エラー処理中のエラー:", finalErr);
@@ -139,6 +165,15 @@ client.on("interactionCreate", async interaction => {
   }
 });
 
+// 予期せぬエラーによるBot全体の強制終了を防止
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("Unhandled Rejection at:", promise, "reason:", reason);
+});
+
+process.on("uncaughtException", (error) => {
+  console.error("Uncaught Exception:", error);
+});
 
 // ─────────────── Botログイン ───────────────
 client.login(process.env.DISCORD_BOT_TOKEN);
+

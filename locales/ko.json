@@ -1,0 +1,170 @@
+{
+  "common": {
+    "error": "오류",
+    "guild_only": "이 명령어는 서버 내에서만 사용할 수 있습니다.",
+    "permission_denied": "이 명령어를 실행할 권한이 없습니다.",
+    "bot_permission_denied": "봇에 필요한 권한이 부여되지 않았습니다.",
+    "unexpected_error": "예기치 않은 오류가 발생했습니다."
+  },
+  "commands": {
+    "help": { "description": "MBot의 전체 명령어 목록과 사용법을 표시합니다" },
+    "ping": {
+      "description": "봇의 응답 속도(핑) 및 웹소켓 지연 시간을 표시합니다",
+      "measuring": "측정 중...",
+      "roundtrip": "왕복 지연 시간",
+      "websocket": "웹소켓 핑"
+    },
+    "dice": {
+      "description": "주사위를 굴립니다",
+      "rolls": "결과",
+      "total": "총합"
+    },
+    "coinflip": {
+      "description": "동전 던지기를 합니다 (앞면 또는 뒷면)",
+      "heads": "앞면 (Heads)",
+      "tails": "뒷면 (Tails)",
+      "result": "결과: **{result}**"
+    },
+    "clear": {
+      "description": "채널 내의 메시지를 대량 삭제합니다",
+      "success": "**{count}** 개의 메시지를 삭제했습니다."
+    },
+    "timeout": {
+      "description": "지정한 멤버를 일정 시간 동안 타임아웃(음소거)합니다",
+      "success_title": "멤버 타임아웃 완료",
+      "target": "대상자",
+      "moderator": "실행자",
+      "expires": "해제 예정 시각",
+      "reason": "사유"
+    },
+    "slowmode": {
+      "description": "채널의 슬로우 모드(저속 모드)를 설정하거나 해제합니다",
+      "disabled_title": "슬로우 모드를 해제했습니다",
+      "enabled_title": "슬로우 모드를 설정했습니다"
+    },
+    "avatar": {
+      "description": "지정한 사용자(또는 본인)의 고화질 아바타 이미지를 표시합니다",
+      "title": "{user} 님의 아바타",
+      "server_avatar": "서버 전용 아바타 표시 중",
+      "global_avatar": "글로벌 아바타 표시 중"
+    },
+    "user_info": {
+      "description": "지정한 사용자의 계정 및 서버 가입일 정보를 표시합니다",
+      "title": "사용자 정보: {user}"
+    },
+    "my_info": {
+      "description": "현재 서버 내에서의 본인 권한 및 역할 상세 정보를 표시합니다",
+      "title": "서버 내 상태: {user}"
+    },
+    "server_info": {
+      "description": "서버 기본 정보, 인원수 및 채널 통계를 표시합니다",
+      "title": "서버 정보: {name}"
+    },
+    "server_icon": {
+      "description": "서버의 아이콘 이미지를 표시하고 다운로드합니다",
+      "title": "{name} 의 서버 아이콘"
+    },
+    "ban_list": {
+      "description": "서버에서 차단(BAN)된 멤버 목록을 표시합니다",
+      "title": "차단 목록 (총: {count}명)",
+      "empty": "차단된 멤버가 없습니다."
+    },
+    "rolecount": {
+      "description": "서버 내 역할별 소속 인원수를 집계하여 표시합니다",
+      "title": "역할별 인원수 집계"
+    },
+    "calc": {
+      "description": "지정한 수식을 안전하게 계산합니다",
+      "result_title": "계산 결과"
+    },
+    "remind": {
+      "description": "지정한 시간 후에 알림(리마인더)을 보냅니다",
+      "title": "리마인더 설정 완료"
+    },
+    "timer": {
+      "description": "고기능 타이머를 시작합니다 (일시 정지 및 재개 지원)"
+    },
+    "lottery": {
+      "description": "반응을 눌러 참여하는 추첨 이벤트를 시작합니다"
+    },
+    "count": {
+      "description": "지정한 텍스트 또는 파일의 글자 수를 세어 표시합니다",
+      "title": "글자 수 계산 결과"
+    },
+    "qr": {
+      "description": "지정한 URL을 QR 코드 이미지로 생성합니다",
+      "title": "QR 코드 생성 결과"
+    },
+    "timestamp": {
+      "description": "현재 시각의 UNIX 타임스탬프 및 디스코드 표기 태그를 표시합니다",
+      "title": "현재 타임스탬프"
+    },
+    "outage_check": {
+      "description": "지정한 URL의 웹 서버 응답 상태를 확인합니다",
+      "title": "서버 상태"
+    },
+    "shorten": {
+      "description": "긴 URL을 짧은 단축 URL로 변환합니다",
+      "title": "URL 단축 결과"
+    },
+    "whois": {
+      "description": "지정한 도메인 또는 IP 주소의 Whois 정보를 표시합니다"
+    },
+    "uuid": {
+      "description": "랜덤 UUID (v4)를 생성합니다",
+      "title": "UUID (v4) 생성"
+    },
+    "lucky": {
+      "description": "50% 확률의 선택지를 연속으로 맞히는 서바이벌 운 시험 게임을 시작합니다"
+    },
+    "janken": {
+      "description": "봇과 가위바위보 대결을 합니다",
+      "title": "가위바위보 대결"
+    },
+    "random": {
+      "description": "공백으로 구분된 선택지 중에서 무작위로 하나를 선택합니다"
+    },
+    "bmi": {
+      "description": "체중과 신장으로 BMI 지수를 계산하고 적정 체중을 표시합니다",
+      "title": "BMI 계산 결과"
+    },
+    "memo": {
+      "description": "DM으로 메모 기록 세션을 시작합니다 (60초간 유효, 'end'로 종료)"
+    },
+    "cat": {
+      "description": "무작위 고양이 이미지를 표시합니다",
+      "title": "랜덤 고양이"
+    },
+    "dog": {
+      "description": "무작위 강아지 이미지를 표시합니다",
+      "title": "랜덤 강아지"
+    },
+    "animal": {
+      "description": "무작위 동물 이미지를 표시합니다",
+      "title": "랜덤 동물"
+    },
+    "share_media": {
+      "description": "이미지 또는 유튜브 동영상 정보를 채널에 공유합니다"
+    },
+    "say": {
+      "description": "지정한 텍스트를 봇이 대신 채널에 전송합니다 (멘션 악용 방지)"
+    },
+    "youtube_info": {
+      "description": "유튜브 동영상의 상세 정보(제목, 업로더, 재생 시간 등)를 표시합니다"
+    },
+    "guessr": {
+      "description": "로드뷰 사진을 보고 국가를 맞히는 지오게서 게임을 시작합니다"
+    },
+    "iss": {
+      "description": "국제우주정거장(ISS)의 현재 실시간 위치를 표시합니다",
+      "title": "국제우주정거장 (ISS) 실시간 위치"
+    },
+    "pagespeed": {
+      "description": "Google PageSpeed Insights로 웹사이트 성능을 상세 분석합니다"
+    },
+    "first_word": {
+      "description": "채널에 처음으로 전송된 메시지 링크를 표시합니다",
+      "title": "채널의 첫 메시지"
+    }
+  }
+}

@@ -4,44 +4,49 @@ const axios = require("axios");
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("animal")
-    .setDescription("ランダムな動物の画像を返します"),
+    .setDescription("ランダムな動物の画像を表示します"),
 
   async execute(interaction) {
-    try {
-      if (!interaction.deferred) await interaction.deferReply();
+    if (!process.env.UNSPLASH_KEY) {
+      return interaction.reply({
+        content: "`UNSPLASH_KEY` が設定されていません。.env を確認してください。",
+        ephemeral: true,
+      });
+    }
 
+    await interaction.deferReply();
+
+    try {
       const response = await axios.get("https://api.unsplash.com/photos/random", {
         headers: {
-          Authorization: `Client-ID ${process.env.UNSPLASH_KEY}`
+          Authorization: `Client-ID ${process.env.UNSPLASH_KEY}`,
         },
         params: {
           query: "animal",
-          orientation: "landscape"
-        }
+          orientation: "landscape",
+        },
+        timeout: 8000,
       });
 
       const photo = response.data;
       if (!photo || !photo.urls) return interaction.editReply("画像が見つかりませんでした。");
 
       const embed = new EmbedBuilder()
-        .setColor("Random")
-        .setTitle("🐾 Random Animal")
+        .setColor("#E841C4")
+        .setTitle("ランダムな動物")
         .setImage(photo.urls.regular)
-        .setFooter({ 
-          text: `Photo by ${photo.user.name} on Unsplash`,
-          iconURL: "https://images.unsplash.com/profile-fb-160..." // アイコン省略可
-        })
-        .setURL(photo.links.html);
+        .setFooter({ text: `Photo by ${photo.user.name} on Unsplash` })
+        .setURL(photo.links.html)
+        .setTimestamp();
 
       await interaction.editReply({ embeds: [embed] });
-
     } catch (error) {
-      console.error(error);
-      if (interaction.deferred || interaction.replied) {
-        await interaction.editReply("コマンド実行中にエラーが発生しました。");
-      } else {
-        await interaction.reply({ content: "コマンド実行中にエラーが発生しました。", ephemeral: true });
-      }
+      console.error("Animal command error:", error);
+      const errEmbed = new EmbedBuilder()
+        .setColor("#E74C3C")
+        .setTitle("エラー")
+        .setDescription("動物画像の取得に失敗しました。");
+      await interaction.editReply({ embeds: [errEmbed] });
     }
-  }
+  },
 };

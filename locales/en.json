@@ -1,0 +1,170 @@
+{
+  "common": {
+    "error": "Error",
+    "guild_only": "This command can only be used within a server.",
+    "permission_denied": "You do not have permission to execute this command.",
+    "bot_permission_denied": "The bot does not have the required permissions.",
+    "unexpected_error": "An unexpected error occurred."
+  },
+  "commands": {
+    "help": { "description": "Display a list of all MBot commands and their usage" },
+    "ping": {
+      "description": "Display bot latency and WebSocket ping",
+      "measuring": "Measuring...",
+      "roundtrip": "Roundtrip Latency",
+      "websocket": "WebSocket Ping"
+    },
+    "dice": {
+      "description": "Roll one or more dice",
+      "rolls": "Rolls",
+      "total": "Total"
+    },
+    "coinflip": {
+      "description": "Flip a coin (Heads or Tails)",
+      "heads": "Heads",
+      "tails": "Tails",
+      "result": "Result: **{result}**"
+    },
+    "clear": {
+      "description": "Bulk delete messages in the channel",
+      "success": "Deleted **{count}** messages."
+    },
+    "timeout": {
+      "description": "Temporarily timeout (mute) a specified member",
+      "success_title": "Member Timed Out",
+      "target": "Target",
+      "moderator": "Moderator",
+      "expires": "Expires At",
+      "reason": "Reason"
+    },
+    "slowmode": {
+      "description": "Set or disable channel slowmode",
+      "disabled_title": "Slowmode Disabled",
+      "enabled_title": "Slowmode Enabled"
+    },
+    "avatar": {
+      "description": "Display and download a user's high-resolution avatar",
+      "title": "{user}'s Avatar",
+      "server_avatar": "Showing Server Avatar",
+      "global_avatar": "Showing Global Avatar"
+    },
+    "user_info": {
+      "description": "Display account and join date info for a user",
+      "title": "User Information: {user}"
+    },
+    "my_info": {
+      "description": "Display your permissions and roles in the server",
+      "title": "Status in Server: {user}"
+    },
+    "server_info": {
+      "description": "Display server information, member count, and channel stats",
+      "title": "Server Info: {name}"
+    },
+    "server_icon": {
+      "description": "Display and download the server's icon image",
+      "title": "Server Icon: {name}"
+    },
+    "ban_list": {
+      "description": "Display the list of banned members in this server",
+      "title": "Ban List (Total: {count})",
+      "empty": "There are no banned members in this server."
+    },
+    "rolecount": {
+      "description": "Count and display member distribution by role",
+      "title": "Member Count by Role"
+    },
+    "calc": {
+      "description": "Safely calculate a mathematical formula",
+      "result_title": "Calculation Result"
+    },
+    "remind": {
+      "description": "Set a reminder notification after a specified duration",
+      "title": "Reminder Set"
+    },
+    "timer": {
+      "description": "Start an interactive timer (pause and resume supported)"
+    },
+    "lottery": {
+      "description": "Start a giveaway / lottery raffle with reaction entry"
+    },
+    "count": {
+      "description": "Count characters in text or an uploaded text file",
+      "title": "Character Count Result"
+    },
+    "qr": {
+      "description": "Generate a QR code image from a specified URL",
+      "title": "QR Code Result"
+    },
+    "timestamp": {
+      "description": "Display the current UNIX timestamp and Discord format tags",
+      "title": "Current Timestamp"
+    },
+    "outage_check": {
+      "description": "Check the status and responsiveness of a web server URL",
+      "title": "Server Status"
+    },
+    "shorten": {
+      "description": "Convert a long URL into a short link",
+      "title": "URL Shortened"
+    },
+    "whois": {
+      "description": "Display Whois info for a specified domain or IP address"
+    },
+    "uuid": {
+      "description": "Generate a random UUID (v4)",
+      "title": "UUID (v4) Generated"
+    },
+    "lucky": {
+      "description": "Start a survival game guessing consecutive 50% choices"
+    },
+    "janken": {
+      "description": "Play Rock-Paper-Scissors against the bot",
+      "title": "Rock-Paper-Scissors"
+    },
+    "random": {
+      "description": "Randomly pick an item from space-separated choices"
+    },
+    "bmi": {
+      "description": "Calculate BMI and optimal weight from weight and height",
+      "title": "BMI Calculation Result"
+    },
+    "memo": {
+      "description": "Start a DM memo recording session (60 seconds, type 'end' to finish)"
+    },
+    "cat": {
+      "description": "Display a random cat image",
+      "title": "Random Cat"
+    },
+    "dog": {
+      "description": "Display a random dog image",
+      "title": "Random Dog"
+    },
+    "animal": {
+      "description": "Display a random animal image",
+      "title": "Random Animal"
+    },
+    "share_media": {
+      "description": "Share an image or YouTube video info to the channel"
+    },
+    "say": {
+      "description": "Send a message through the bot (mentions sanitized)"
+    },
+    "youtube_info": {
+      "description": "Display details about a YouTube video"
+    },
+    "guessr": {
+      "description": "Start a mini-game guessing countries from Street View photos"
+    },
+    "iss": {
+      "description": "Display the real-time position of the International Space Station",
+      "title": "Real-time ISS Location"
+    },
+    "pagespeed": {
+      "description": "Analyze web performance using Google PageSpeed Insights"
+    },
+    "first_word": {
+      "description": "Display a link to the very first message sent in the channel",
+      "title": "Channel's First Message"
+    }
+  }
+}

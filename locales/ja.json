@@ -1,0 +1,170 @@
+{
+  "common": {
+    "error": "エラー",
+    "guild_only": "このコマンドはサーバー内でのみ使用できます。",
+    "permission_denied": "このコマンドを実行する権限がありません。",
+    "bot_permission_denied": "Botに必要な権限が付与されていません。",
+    "unexpected_error": "予期せぬエラーが発生しました。"
+  },
+  "commands": {
+    "help": { "description": "MBotの全コマンド一覧と使い方を表示します" },
+    "ping": {
+      "description": "Botの応答速度（Ping）とWebSocketレイテンシを表示します",
+      "measuring": "測定中...",
+      "roundtrip": "往復レイテンシ",
+      "websocket": "WebSocket Ping"
+    },
+    "dice": {
+      "description": "ダイス（サイコロ）を振ります",
+      "rolls": "出目",
+      "total": "合計値"
+    },
+    "coinflip": {
+      "description": "コイントスを行います（表か裏か）",
+      "heads": "表 (Heads)",
+      "tails": "裏 (Tails)",
+      "result": "結果: **{result}**"
+    },
+    "clear": {
+      "description": "チャンネル内のメッセージを一括削除します",
+      "success": "**{count}** 件のメッセージを削除しました。"
+    },
+    "timeout": {
+      "description": "指定したメンバーを一定時間タイムアウト（一時ミュート）にします",
+      "success_title": "メンバーをタイムアウトしました",
+      "target": "対象者",
+      "moderator": "実行者",
+      "expires": "解除予定時刻",
+      "reason": "理由"
+    },
+    "slowmode": {
+      "description": "チャンネルのスローモード（低速モード）を設定または解除します",
+      "disabled_title": "スローモードを解除しました",
+      "enabled_title": "スローモードを設定しました"
+    },
+    "avatar": {
+      "description": "指定したユーザー（または自分）の高画質アバター画像を表示・取得します",
+      "title": "{user} のアバター",
+      "server_avatar": "サーバー限定アバターを表示中",
+      "global_avatar": "グローバルアバターを表示中"
+    },
+    "user_info": {
+      "description": "指定したユーザー（または自分）のアカウント・参加日情報を表示します",
+      "title": "{user} のユーザー情報"
+    },
+    "my_info": {
+      "description": "自分のサーバー内での権限やロール詳細を一覧表示します",
+      "title": "{user} のサーバー内ステータス"
+    },
+    "server_info": {
+      "description": "サーバーの基本情報や参加人数、チャンネル数を表示します",
+      "title": "{name} のサーバー情報"
+    },
+    "server_icon": {
+      "description": "サーバーのアイコン画像を表示・ダウンロードします",
+      "title": "{name} のサーバーアイコン"
+    },
+    "ban_list": {
+      "description": "サーバー内でBANされたメンバーの一覧を表示します",
+      "title": "Banリスト (合計: {count}人)",
+      "empty": "Banされたメンバーはいません。"
+    },
+    "rolecount": {
+      "description": "サーバー内のロールごとの所属人数を集計して表示します",
+      "title": "ロール別人数集計"
+    },
+    "calc": {
+      "description": "指定された数式を安全に計算します",
+      "result_title": "計算結果"
+    },
+    "remind": {
+      "description": "指定した時間後に通知（リマインダー）を送ります",
+      "title": "リマインダーをセットしました"
+    },
+    "timer": {
+      "description": "高機能タイマーを開始します（一時停止・再開可能）"
+    },
+    "lottery": {
+      "description": "プレゼント抽選企画を開始します"
+    },
+    "count": {
+      "description": "指定されたテキストまたはファイルの文字数をカウントします",
+      "title": "文字数カウント結果"
+    },
+    "qr": {
+      "description": "指定したURLからQRコード画像を生成します",
+      "title": "QRコード生成結果"
+    },
+    "timestamp": {
+      "description": "現在時刻のUNIXタイムスタンプおよびDiscord表記を表示します",
+      "title": "現在のタイムスタンプ"
+    },
+    "outage_check": {
+      "description": "指定されたURLのサーバーの死活応答を確認します",
+      "title": "サーバーステータス"
+    },
+    "shorten": {
+      "description": "長いURLを短い短縮URLに変換します",
+      "title": "URL短縮結果"
+    },
+    "whois": {
+      "description": "指定されたドメインまたはIPアドレスのWhois情報を表示します"
+    },
+    "uuid": {
+      "description": "ランダムなUUID（v4）を生成します",
+      "title": "UUID (v4) 生成"
+    },
+    "lucky": {
+      "description": "50%の選択肢（0または1）を連続で当て続ける運試しサバイバルゲームを開始します"
+    },
+    "janken": {
+      "description": "Botとじゃんけんで勝負します",
+      "title": "じゃんけん勝負"
+    },
+    "random": {
+      "description": "入力されたスペース区切りの選択肢の中からランダムに1つ選びます"
+    },
+    "bmi": {
+      "description": "体重と身長からBMI指数を計算して適正体重と判定を表示します",
+      "title": "BMI計算結果"
+    },
+    "memo": {
+      "description": "DMでメモの記録セッションを開始します（60秒間、'end'で終了）"
+    },
+    "cat": {
+      "description": "ランダムな猫の画像を表示します",
+      "title": "ランダムな猫"
+    },
+    "dog": {
+      "description": "ランダムな犬の画像を表示します",
+      "title": "ランダムな犬"
+    },
+    "animal": {
+      "description": "ランダムな動物の画像を表示します",
+      "title": "ランダムな動物"
+    },
+    "share_media": {
+      "description": "画像またはYouTube動画の情報をチャンネルに共有・送信します"
+    },
+    "say": {
+      "description": "指定したテキストをBot代理でチャンネルに送信します（メンション無効化済み）"
+    },
+    "youtube_info": {
+      "description": "YouTube動画の詳細情報（タイトル、投稿者、再生時間など）を表示します"
+    },
+    "guessr": {
+      "description": "ストリートビュー画像から国を当てるゲームを開始します"
+    },
+    "iss": {
+      "description": "国際宇宙ステーション（ISS）の現在位置を表示します",
+      "title": "国際宇宙ステーション (ISS) の現在位置"
+    },
+    "pagespeed": {
+      "description": "Google PageSpeed Insights でWebサイトのパフォーマンスを詳細分析します"
+    },
+    "first_word": {
+      "description": "チャンネルで最初に送信されたメッセージのリンクを表示します",
+      "title": "チャンネルの最初のメッセージ"
+    }
+  }
+}

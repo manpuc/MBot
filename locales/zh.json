@@ -1,0 +1,170 @@
+{
+  "common": {
+    "error": "错误",
+    "guild_only": "此命令只能在服务器内使用。",
+    "permission_denied": "您没有执行此命令的权限。",
+    "bot_permission_denied": "机器人缺少必要的权限。",
+    "unexpected_error": "发生意外错误。"
+  },
+  "commands": {
+    "help": { "description": "显示MBot所有命令的列表和使用说明" },
+    "ping": {
+      "description": "显示机器人的响应延迟和WebSocket Ping",
+      "measuring": "测速中...",
+      "roundtrip": "往返延迟",
+      "websocket": "WebSocket Ping"
+    },
+    "dice": {
+      "description": "掷一个或多个骰子",
+      "rolls": "点数",
+      "total": "总和"
+    },
+    "coinflip": {
+      "description": "掷硬币（正面或反面）",
+      "heads": "正面 (Heads)",
+      "tails": "反面 (Tails)",
+      "result": "结果: **{result}**"
+    },
+    "clear": {
+      "description": "批量删除频道中的消息",
+      "success": "已成功删除 **{count}** 条消息。"
+    },
+    "timeout": {
+      "description": "对指定成员进行禁言（超时）处理",
+      "success_title": "成员已被禁言",
+      "target": "目标用户",
+      "moderator": "执行者",
+      "expires": "解除时间",
+      "reason": "原因"
+    },
+    "slowmode": {
+      "description": "设置或解除频道的慢速模式",
+      "disabled_title": "已解除慢速模式",
+      "enabled_title": "已启用慢速模式"
+    },
+    "avatar": {
+      "description": "显示并获取指定用户（或自己）的高清头像",
+      "title": "{user} 的头像",
+      "server_avatar": "正在显示服务器专属头像",
+      "global_avatar": "正在显示全局头像"
+    },
+    "user_info": {
+      "description": "显示指定用户的账号与加入服务器时间等信息",
+      "title": "用户信息：{user}"
+    },
+    "my_info": {
+      "description": "显示自己在当前服务器内的权限与身份组状态",
+      "title": "服务器内状态：{user}"
+    },
+    "server_info": {
+      "description": "显示服务器基本信息、人数与频道统计",
+      "title": "服务器信息：{name}"
+    },
+    "server_icon": {
+      "description": "显示并下载服务器图标图片",
+      "title": "服务器图标：{name}"
+    },
+    "ban_list": {
+      "description": "显示服务器中被封禁成员的列表",
+      "title": "封禁列表 (共计: {count}人)",
+      "empty": "当前服务器没有被封禁的成员。"
+    },
+    "rolecount": {
+      "description": "统计并显示各身份组的成员人数分布",
+      "title": "身份组人数统计"
+    },
+    "calc": {
+      "description": "安全计算指定的数学公式",
+      "result_title": "计算结果"
+    },
+    "remind": {
+      "description": "在指定时间后发送提醒通知",
+      "title": "提醒已设置"
+    },
+    "timer": {
+      "description": "启动高功能定时器（支持暂停与继续）"
+    },
+    "lottery": {
+      "description": "发起通过添加表情反应参与的抽奖活动"
+    },
+    "count": {
+      "description": "统计指定文本或上传文本文件的字数",
+      "title": "字数统计结果"
+    },
+    "qr": {
+      "description": "将指定的网址生成为二维码图片",
+      "title": "二维码生成结果"
+    },
+    "timestamp": {
+      "description": "显示当前时间的UNIX时间戳及Discord格式标签",
+      "title": "当前时间戳"
+    },
+    "outage_check": {
+      "description": "检查指定URL的Web服务器连通性与状态",
+      "title": "服务器状态"
+    },
+    "shorten": {
+      "description": "将长网址转换为短链接",
+      "title": "短链接生成结果"
+    },
+    "whois": {
+      "description": "显示指定域名或IP地址的Whois查询信息"
+    },
+    "uuid": {
+      "description": "生成随机的UUID（v4）",
+      "title": "UUID (v4) 已生成"
+    },
+    "lucky": {
+      "description": "开始连续竞猜50%概率选项的生存挑战游戏"
+    },
+    "janken": {
+      "description": "与机器人进行石头剪刀布对决",
+      "title": "石头剪刀布对决"
+    },
+    "random": {
+      "description": "从以空格分隔的选项中随机抽取一项"
+    },
+    "bmi": {
+      "description": "根据身高和体重计算BMI指数与适宜体重",
+      "title": "BMI计算结果"
+    },
+    "memo": {
+      "description": "在私信中启动备忘录记录会话（有效时间60秒，输入'end'结束）"
+    },
+    "cat": {
+      "description": "显示随机猫咪图片",
+      "title": "随机猫咪"
+    },
+    "dog": {
+      "description": "显示随机小狗图片",
+      "title": "随机小狗"
+    },
+    "animal": {
+      "description": "显示随机动物图片",
+      "title": "随机动物"
+    },
+    "share_media": {
+      "description": "在频道中分享图片或YouTube视频信息"
+    },
+    "say": {
+      "description": "由机器人代为发送消息（已过滤恶意提及）"
+    },
+    "youtube_info": {
+      "description": "显示YouTube视频的详细信息（标题、作者、时长等）"
+    },
+    "guessr": {
+      "description": "根据街景照片猜国家的地理小游戏"
+    },
+    "iss": {
+      "description": "显示国际空间站（ISS）当前的实时位置",
+      "title": "国际空间站 (ISS) 实时位置"
+    },
+    "pagespeed": {
+      "description": "使用Google PageSpeed Insights详细分析网站性能"
+    },
+    "first_word": {
+      "description": "显示频道内发送的第一条消息的跳转链接",
+      "title": "频道的首条消息"
+    }
+  }
+}

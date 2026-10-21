@@ -3,13 +3,11 @@ const { EmbedBuilder } = require("discord.js");
 module.exports = {
   data: {
     name: "rolecount",
-    description: "サーバー内のロールごとの人数を集計します",
+    description: "サーバー内のロールごとの所属人数を集計して表示します",
   },
   async execute(interaction) {
-    // サーバー内でのみ使用可能
     if (!interaction.inGuild()) {
-      await interaction.reply({ content: "このコマンドはサーバー内で使用してください。", ephemeral: true });
-      return;
+      return interaction.reply({ content: "このコマンドはサーバー内でのみ使用できます。", ephemeral: true });
     }
 
     const roles = interaction.guild.roles.cache
@@ -18,14 +16,27 @@ module.exports = {
       .sort((a, b) => b.count - a.count);
 
     if (!roles.length) {
-      await interaction.reply({ content: "ロールが存在しません。", ephemeral: true });
-      return;
+      return interaction.reply({ content: "集計可能なカスタムロールが存在しません。", ephemeral: true });
+    }
+
+    let description = "";
+    let count = 0;
+    for (const r of roles) {
+      const line = `**${r.name}**: ${r.count.toLocaleString()} 人\n`;
+      if (description.length + line.length > 3800) {
+        description += `...他 ${roles.length - count} 個のロールがあります。`;
+        break;
+      }
+      description += line;
+      count++;
     }
 
     const embed = new EmbedBuilder()
-      .setColor("E841C4")
-      .setTitle("📊 ロール別人数集計")
-      .setDescription(roles.map(r => `**${r.name}**: ${r.count} 人`).join("\n"));
+      .setColor("#E841C4")
+      .setTitle("ロール別人数集計")
+      .setDescription(description)
+      .setFooter({ text: `総ロール数: ${roles.length}` })
+      .setTimestamp();
 
     await interaction.reply({ embeds: [embed], ephemeral: true });
   },

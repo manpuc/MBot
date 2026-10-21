@@ -4,33 +4,33 @@ const axios = require("axios");
 module.exports = {
   data: {
     name: "dog",
-    description: "いぬを感じられます",
+    description: "ランダムな犬の画像を表示します",
   },
   async execute(interaction) {
     try {
-      // 応答を保留（処理中表示）
       if (!interaction.deferred) await interaction.deferReply();
 
-      // ランダム犬画像を取得
-      const response = await axios.get("https://dog.ceo/api/breeds/image/random");
+      const response = await axios.get("https://dog.ceo/api/breeds/image/random", { timeout: 8000 });
       const imageUrl = response.data.message;
 
-      // Embed 作成
       const embed = new EmbedBuilder()
-        .setColor("E841C4")
-        .setTitle("Random Dog")
-        .setImage(imageUrl);
+        .setColor("#E841C4")
+        .setTitle("ランダムな犬")
+        .setImage(imageUrl)
+        .setFooter({ text: "Powered by Dog CEO" })
+        .setTimestamp();
 
-      // deferしている場合は editReply で返信
       await interaction.editReply({ embeds: [embed] });
-
     } catch (error) {
       console.error("Dog API error:", error);
-
+      const errEmbed = new EmbedBuilder()
+        .setColor("#E74C3C")
+        .setTitle("エラー")
+        .setDescription("犬の画像を取得できませんでした。");
       if (interaction.deferred || interaction.replied) {
-        await interaction.editReply("コマンド実行中にエラーが発生しました。");
+        await interaction.editReply({ embeds: [errEmbed] });
       } else {
-        await interaction.reply({ content: "コマンド実行中にエラーが発生しました。", ephemeral: true });
+        await interaction.reply({ embeds: [errEmbed], ephemeral: true });
       }
     }
   },

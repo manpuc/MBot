@@ -4,86 +4,94 @@ const axios = require("axios");
 const GMAPS_KEY = process.env.GMAPS_KEY;
 
 const LOCATIONS = [
-    { country: "Japan", lat: 35.6895, lng: 139.6917 },
-    { country: "USA", lat: 40.7128, lng: -74.0060 },
-    { country: "France", lat: 48.8566, lng: 2.3522 },
-    { country: "Brazil", lat: -23.5505, lng: -46.6333 },
-    { country: "Australia", lat: -33.8688, lng: 151.2093 },
-    { country: "UK", lat: 51.5074, lng: -0.1278 },
+  { country: "Japan", lat: 35.6895, lng: 139.6917 },
+  { country: "USA", lat: 40.7128, lng: -74.0060 },
+  { country: "France", lat: 48.8566, lng: 2.3522 },
+  { country: "Brazil", lat: -23.5505, lng: -46.6333 },
+  { country: "Australia", lat: -33.8688, lng: 151.2093 },
+  { country: "UK", lat: 51.5074, lng: -0.1278 },
 ];
 
 module.exports = {
-    data: new SlashCommandBuilder()
-        .setName("guessr")
-        .setDescription("ジオゲッサー風ゲーム！ストリートビュー画像から国を当てよう！"),
+  data: new SlashCommandBuilder()
+    .setName("guessr")
+    .setDescription("ストリートビュー画像から国を当てるゲームを開始します"),
 
-    async execute(interaction) {
-        await interaction.deferReply();
+  async execute(interaction) {
+    if (!GMAPS_KEY) {
+      return interaction.reply({
+        content: "`GMAPS_KEY` が設定されていません。.env を確認してください。",
+        ephemeral: true,
+      });
+    }
 
-        const correct = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+    await interaction.deferReply();
 
-        let choices = [correct];
-        while (choices.length < 3) {
-            const pick = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
-            if (!choices.includes(pick)) choices.push(pick);
-        }
-        choices.sort(() => Math.random() - 0.5);
+    const correct = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
 
-        const heading = Math.floor(Math.random() * 360);
-        const svUrl = `https://maps.googleapis.com/maps/api/streetview?size=600x400&location=${correct.lat},${correct.lng}&fov=90&heading=${heading}&pitch=0&key=${GMAPS_KEY}`;
+    let choices = [correct];
+    while (choices.length < 3) {
+      const pick = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+      if (!choices.includes(pick)) choices.push(pick);
+    }
+    choices.sort(() => Math.random() - 0.5);
 
-        // 画像を取得してAttachmentに
-        let attachment;
-        try {
-            const response = await axios.get(svUrl, { responseType: "arraybuffer" });
-            attachment = new AttachmentBuilder(Buffer.from(response.data), { name: "streetview.jpg" });
-        } catch (err) {
-            return interaction.editReply("Street Viewの画像取得に失敗しました。");
-        }
+    const heading = Math.floor(Math.random() * 360);
+    const svUrl = `https://maps.googleapis.com/maps/api/streetview?size=600x400&location=${correct.lat},${correct.lng}&fov=90&heading=${heading}&pitch=0&key=${GMAPS_KEY}`;
 
-        const embed = new EmbedBuilder()
-            .setTitle("🌍 どの国でしょう？")
-            .setColor("Blue")
-            .setFooter({ text: "正しい国を選んでください" })
-            .setImage("attachment://streetview.jpg");
+    let attachment;
+    try {
+      const response = await axios.get(svUrl, { responseType: "arraybuffer", timeout: 8000 });
+      attachment = new AttachmentBuilder(Buffer.from(response.data), { name: "streetview.jpg" });
+    } catch (err) {
+      return interaction.editReply("Street View 画像の取得に失敗しました。");
+    }
 
-        const row = new ActionRowBuilder();
-        for (const c of choices) {
-            row.addComponents(
-                new ButtonBuilder()
-                    .setCustomId(`guess_${c.country}`)
-                    .setLabel(c.country)
-                    .setStyle(ButtonStyle.Primary)
-            );
-        }
+    const embed = new EmbedBuilder()
+      .setTitle("どこの国でしょう？")
+      .setColor("#E841C4")
+      .setDescription("下の画像を見て、正しい国をボタンから選んでください！（制限時間: 15秒）")
+      .setImage("attachment://streetview.jpg")
+      .setFooter({ text: `プレイヤー: ${interaction.user.tag}` })
+      .setTimestamp();
 
-        await interaction.editReply({ embeds: [embed], components: [row], files: [attachment] });
+    const row = new ActionRowBuilder();
+    for (const c of choices) {
+      row.addComponents(
+        new ButtonBuilder()
+          .setCustomId(`guess_${c.country}`)
+          .setLabel(c.country)
+          .setStyle(ButtonStyle.Primary)
+      );
+    }
 
-        const collector = interaction.channel.createMessageComponentCollector({ time: 15000, max: 1 });
+    await interaction.editReply({ embeds: [embed], components: [row], files: [attachment] });
 
-        collector.on("collect", async (btn) => {
-            if (btn.user.id !== interaction.user.id) {
-                return btn.reply({ content: "これはあなたのゲームではありません！", ephemeral: true });
-            }
-            const userPick = btn.customId.replace("guess_", "");
-            const correctAnswer = correct.country;
-            const resultText = userPick === correctAnswer ? `🎉 正解！ ${correct.country} でした！` : `❌ 不正解…正解は ${correctAnswer} です`;
+    const collector = interaction.channel.createMessageComponentCollector({ time: 15000, max: 1 });
 
-            const resultEmbed = new EmbedBuilder()
-                .setTitle(resultText)
-                .setColor(userPick === correctAnswer ? "Gold" : "Red")
-                .setImage("attachment://streetview.jpg");
+    collector.on("collect", async (btn) => {
+      if (btn.user.id !== interaction.user.id) {
+        return btn.reply({ content: "これは他のユーザーのゲームです！", ephemeral: true });
+      }
+      const userPick = btn.customId.replace("guess_", "");
+      const isCorrect = userPick === correct.country;
 
-            await btn.update({ embeds: [resultEmbed], components: [] });
+      const resultEmbed = new EmbedBuilder()
+        .setTitle(isCorrect ? `正解！ ${correct.country} でした！` : `不正解… 正解は ${correct.country} でした`)
+        .setColor(isCorrect ? "#2ECC71" : "#E74C3C")
+        .setImage("attachment://streetview.jpg")
+        .setTimestamp();
+
+      await btn.update({ embeds: [resultEmbed], components: [] });
+    });
+
+    collector.on("end", async (collected) => {
+      if (collected.size === 0) {
+        await interaction.editReply({
+          content: `⌛ 時間切れです！正解は **${correct.country}** でした。`,
+          components: [],
         });
-
-        collector.on("end", async (collected) => {
-            if (collected.size === 0) {
-                await interaction.editReply({
-                    content: `時間切れです！正解は ${correct.country} でした`,
-                    components: [],
-                });
-            }
-        });
-    },
+      }
+    });
+  },
 };

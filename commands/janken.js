@@ -3,95 +3,92 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ComponentTyp
 const choices = ["ぐー", "ちょき", "ぱー"];
 
 module.exports = {
-  data: { name: "janken", description: "MBotとじゃんけんできます" },
+  data: {
+    name: "janken",
+    description: "Botとじゃんけんで勝負します",
+  },
   async execute(interaction) {
-    let tieCount = 0; // あいこの回数カウント
+    let tieCount = 0;
 
-    const startJanken = async () => {
-      const buttons = choices.map(choice =>
-        new ButtonBuilder()
-          .setCustomId(choice)
-          .setLabel(choice)
-          .setStyle(ButtonStyle.Primary)
-      );
-      const buttonRow = new ActionRowBuilder().addComponents(buttons);
+    const buttons = choices.map(choice =>
+      new ButtonBuilder()
+        .setCustomId(choice)
+        .setLabel(choice)
+        .setStyle(ButtonStyle.Primary)
+    );
+    const buttonRow = new ActionRowBuilder().addComponents(buttons);
 
-      const embed = new EmbedBuilder()
-        .setColor("E841C4")
-        .setTitle("じゃんけん")
-        .setDescription("どの手を出す？");
+    const embed = new EmbedBuilder()
+      .setColor("#E841C4")
+      .setTitle("じゃんけん勝負！")
+      .setDescription("出す手を選んでください。");
 
-      const replyMessage = await interaction.reply({ embeds: [embed], components: [buttonRow], fetchReply: true });
+    const replyMessage = await interaction.reply({ embeds: [embed], components: [buttonRow], fetchReply: true });
 
-      const collector = replyMessage.createMessageComponentCollector({
-        filter: i => i.user.id === interaction.user.id && choices.includes(i.customId),
-        componentType: ComponentType.Button,
-        time: 30000,
-      });
+    const collector = replyMessage.createMessageComponentCollector({
+      filter: i => i.user.id === interaction.user.id && choices.includes(i.customId),
+      componentType: ComponentType.Button,
+      time: 30000,
+    });
 
-      collector.on("collect", async i => {
-        const userChoice = i.customId;
-        const botChoice = choices[Math.floor(Math.random() * choices.length)];
+    collector.on("collect", async i => {
+      const userChoice = i.customId;
+      const botChoice = choices[Math.floor(Math.random() * choices.length)];
 
-        let result = "あいこ";
+      let result = "あいこ";
 
-        if (
-          (userChoice === "ぐー" && botChoice === "ちょき") ||
-          (userChoice === "ちょき" && botChoice === "ぱー") ||
-          (userChoice === "ぱー" && botChoice === "ぐー")
-        ) {
-          result = "やるやん";
-        } else if (userChoice !== botChoice) {
-          result = "なんで負けたか明日までに考えといてください";
+      if (
+        (userChoice === "ぐー" && botChoice === "ちょき") ||
+        (userChoice === "ちょき" && botChoice === "ぱー") ||
+        (userChoice === "ぱー" && botChoice === "ぐー")
+      ) {
+        result = "あなたの勝ち！";
+      } else if (userChoice !== botChoice) {
+        result = "あなたの負け...";
+      }
+
+      if (result === "あいこ") {
+        tieCount++;
+        let comment = "もう一回！";
+        if (tieCount >= 5 && tieCount <= 9) comment = "白熱しています！";
+        else if (tieCount >= 10) comment = `10回連続あいこ！引き分けということで ${interaction.user.username} さんの勝ちです！`;
+
+        const tieEmbed = new EmbedBuilder()
+          .setColor("#F1C40F")
+          .setTitle("あいこでしょ！")
+          .setDescription(tieCount >= 10 ? comment : `あいこの回数: **${tieCount}** 回\n${comment}`);
+
+        await i.update({ embeds: [tieEmbed], components: tieCount >= 10 ? [] : [buttonRow] });
+
+        if (tieCount >= 10) collector.stop();
+      } else {
+        const isWin = result.includes("勝ち");
+        const resultEmbed = new EmbedBuilder()
+          .setColor(isWin ? "#2ECC71" : "#E74C3C")
+          .setTitle("じゃんけん結果発表")
+          .addFields(
+            { name: `${interaction.user.username} の手`, value: userChoice, inline: true },
+            { name: "Botの手", value: botChoice, inline: true },
+            { name: "勝敗", value: `**${result}**`, inline: false }
+          );
+
+        if (tieCount > 0) {
+          resultEmbed.addFields({ name: "あいこだった回数", value: `${tieCount} 回` });
         }
 
-        if (result === "あいこ") {
-          tieCount++;
-          let comment = "";
-          if (tieCount === 1) comment = "すごいね";
-          else if (tieCount >= 2 && tieCount <= 4) comment = "できるやん";
-          else if (tieCount >= 5 && tieCount <= 9) comment = "ながいよー😭";
-          else if (tieCount >= 10) comment = `MBotは怖気づいて逃げていった... ${interaction.user.username}の勝ち！ないすー！やるやん！！🎉🎉🎉`;
+        await i.update({ embeds: [resultEmbed], components: [] });
+        collector.stop();
+      }
+    });
 
-          const tieEmbed = new EmbedBuilder()
-            .setColor("E841C4")
-            .setTitle("あいこでしょ！")
-            .setDescription(tieCount >= 10 ? comment : `あいこの回数: ${tieCount} 回\n${comment}`);
-
-          await i.update({ embeds: [tieEmbed], components: tieCount >= 10 ? [] : [buttonRow] });
-
-          if (tieCount >= 10) collector.stop();
-        } else {
-          // 勝敗が出た場合はボタン削除
-          const resultEmbed = new EmbedBuilder()
-            .setColor("E841C4")
-            .setTitle("けっかはっぴょー")
-            .addFields(
-              { name: `${interaction.user.username}の出した手`, value: userChoice },
-              { name: "MBotの出した手", value: botChoice },
-              { name: "結果", value: result }
-            );
-
-          if (tieCount > 0) resultEmbed.addFields({ name: "あいこの回数", value: `${tieCount} 回` });
-
-          await i.update({ embeds: [resultEmbed], components: [] });
-
-          collector.stop();
-        }
-      });
-
-      collector.on("end", (collected, reason) => {
-        if (reason === "time" && collected.size === 0) {
-          const timeoutEmbed = new EmbedBuilder()
-            .setColor("FF0000")
-            .setTitle("じゃんけん")
-            .setDescription("タイムアウトしました。もう一度コマンドを実行してください。");
-
-          replyMessage.edit({ embeds: [timeoutEmbed], components: [] }).catch(() => {});
-        }
-      });
-    };
-
-    await startJanken();
+    collector.on("end", (collected, reason) => {
+      if (reason === "time" && collected.size === 0) {
+        const timeoutEmbed = new EmbedBuilder()
+          .setColor("#E74C3C")
+          .setTitle("じゃんけん")
+          .setDescription("30秒以内に選択がなかったためタイムアウトしました。");
+        replyMessage.edit({ embeds: [timeoutEmbed], components: [] }).catch(() => { });
+      }
+    });
   },
 };

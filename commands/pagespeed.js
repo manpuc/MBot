@@ -22,14 +22,14 @@ module.exports = {
 
     if (!apiKey) {
       return interaction.reply({
-        content: "⚠️ `PAGESPEED_API_KEY` が設定されていません。.envファイルを確認してください。",
+        content: "`PAGESPEED_API_KEY` が設定されていません。.envファイルを確認してください。",
         ephemeral: true,
       });
     }
 
     if (!url.startsWith("http")) {
       return interaction.reply({
-        content: "⚠️ 正しい形式のURLを入力してください (http:// または https:// で始まる必要があります)",
+        content: "正しい形式のURLを入力してください (http:// または https:// で始まる必要があります)",
         ephemeral: true,
       });
     }
@@ -60,7 +60,6 @@ module.exports = {
         },
       };
 
-      const getEmoji = (score) => (score >= 90 ? "✅" : score >= 50 ? "⚠️" : "❌");
       const getColor = (score) => (score >= 90 ? "#2ECC71" : score >= 50 ? "#F1C40F" : "#E74C3C");
 
       const getSuggestions = (lighthouseResult, category) => {
@@ -76,15 +75,15 @@ module.exports = {
 
       const embed = new EmbedBuilder()
         .setColor(getColor(scores.mobile.perf))
-        .setTitle(`📊 PageSpeed 分析結果: ${url}`)
+        .setTitle(`PageSpeed 分析結果: ${url}`)
         .setURL(`https://pagespeed.web.dev/analysis?url=${encodeURIComponent(url)}`)
         .addFields(
-          { name: "🎯 パフォーマンス", value: `📱 モバイル: **${scores.mobile.perf}** ${getEmoji(scores.mobile.perf)}\n💻 デスクトップ: **${scores.desktop.perf}** ${getEmoji(scores.desktop.perf)}` },
-          { name: "🛠️ 改善案 (モバイル)", value: getSuggestions(m, "performance") },
-          { name: "♿ アクセシビリティ", value: `📱 モバイル: **${scores.mobile.acc}** ${getEmoji(scores.mobile.acc)}\n💻 デスクトップ: **${scores.desktop.acc}** ${getEmoji(scores.desktop.acc)}`, inline: true },
-          { name: "🔍 SEO", value: `📱 モバイル: **${scores.mobile.seo}** ${getEmoji(scores.mobile.seo)}\n💻 デスクトップ: **${scores.desktop.seo}** ${getEmoji(scores.desktop.seo)}`, inline: true },
-          { name: "♿ アクセシビリティ改善案", value: getSuggestions(m, "accessibility") },
-          { name: "🔍 SEO改善案", value: getSuggestions(m, "seo") }
+          { name: "パフォーマンス", value: `モバイル: **${scores.mobile.perf}** / 100\nデスクトップ: **${scores.desktop.perf}** / 100` },
+          { name: "改善案 (モバイル)", value: getSuggestions(m, "performance") },
+          { name: "アクセシビリティ", value: `モバイル: **${scores.mobile.acc}** / 100\nデスクトップ: **${scores.desktop.acc}** / 100`, inline: true },
+          { name: "SEO", value: `モバイル: **${scores.mobile.seo}** / 100\nデスクトップ: **${scores.desktop.seo}** / 100`, inline: true },
+          { name: "アクセシビリティ改善案", value: getSuggestions(m, "accessibility") },
+          { name: "SEO改善案", value: getSuggestions(m, "seo") }
         )
         .setTimestamp()
         .setFooter({ text: "MBot PageSpeed Service" });

@@ -4,37 +4,58 @@ const axios = require("axios");
 module.exports = {
   data: {
     name: "count",
-    description: "文字数をカウントします",
+    description: "指定されたテキストまたはファイルの文字数をカウントします",
     options: [
-      { name: "text", type: ApplicationCommandOptionType.String, description: "文字列入力", required: false },
-      { name: "file", type: ApplicationCommandOptionType.Attachment, description: "テキストファイル", required: false },
+      {
+        name: "text",
+        description: "文字数を数えたい文章",
+        type: ApplicationCommandOptionType.String,
+        required: false,
+      },
+      {
+        name: "file",
+        description: "文字数を数えたいテキストファイル (.txt)",
+        type: ApplicationCommandOptionType.Attachment,
+        required: false,
+      },
     ],
   },
   async execute(interaction) {
-    try {
-      await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ ephemeral: true });
 
-      let content = interaction.options.getString("text");
-      const file = interaction.options.getAttachment("file");
+    let content = interaction.options.getString("text");
+    const file = interaction.options.getAttachment("file");
 
-      if (!content && file) {
-        if (!file.name.endsWith(".txt")) return interaction.editReply("テキストファイルのみ対応です。");
-        const res = await axios.get(file.url);
-        content = res.data;
+    if (!content && file) {
+      if (!file.name.endsWith(".txt")) {
+        return interaction.editReply("テキストファイル (.txt) のみ対応しています。");
       }
-
-      if (!content) return interaction.editReply("文字列かテキストファイルを入力してください。");
-
-      const embed = new EmbedBuilder()
-        .setColor("E841C4")
-        .setTitle("文字数カウント結果")
-        .setDescription(`文字数は **${content.length}** 文字です。`);
-
-      await interaction.editReply({ embeds: [embed] });
-
-    } catch (error) {
-      console.error("countコマンドエラー:", error);
-      await interaction.editReply({ content: "エラーが発生しました。", ephemeral: true });
+      try {
+        const res = await axios.get(file.url, { timeout: 8000 });
+        content = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
+      } catch {
+        return interaction.editReply("添付ファイルの読み込みに失敗しました。");
+      }
     }
+
+    if (!content) {
+      return interaction.editReply("テキストを入力するか、テキストファイルを添付してください。");
+    }
+
+    const totalChars = content.length;
+    const charsWithoutSpaces = content.replace(/\s+/g, "").length;
+    const lineCount = content.split(/\r\n|\r|\n/).length;
+
+    const embed = new EmbedBuilder()
+      .setColor("#E841C4")
+      .setTitle("文字数カウント結果")
+      .addFields(
+        { name: "文字数（空白含む）", value: `**${totalChars.toLocaleString()}** 文字`, inline: true },
+        { name: "文字数（空白除く）", value: `**${charsWithoutSpaces.toLocaleString()}** 文字`, inline: true },
+        { name: "行数", value: `**${lineCount.toLocaleString()}** 行`, inline: true }
+      )
+      .setTimestamp();
+
+    await interaction.editReply({ embeds: [embed] });
   },
 };
