@@ -10,14 +10,14 @@ module.exports = {
         description: "発言間隔の秒数（0秒でスローモード解除、最大21600秒/6時間）",
         type: ApplicationCommandOptionType.Integer,
         required: true,
-        minValue: 0,
-        maxValue: 21600,
+        min_value: 0,
+        max_value: 21600,
       },
       {
         name: "channel",
         description: "対象チャンネル（未指定時は現在のチャンネル）",
         type: ApplicationCommandOptionType.Channel,
-        channelTypes: [ChannelType.GuildText, ChannelType.PublicThread, ChannelType.PrivateThread],
+        channel_types: [ChannelType.GuildText, ChannelType.PublicThread, ChannelType.PrivateThread],
         required: false,
       },
     ],
@@ -30,6 +30,20 @@ module.exports = {
     const targetChannel = interaction.options.getChannel("channel") || interaction.channel;
     const seconds = interaction.options.getInteger("seconds");
 
+    if (seconds < 0 || seconds > 21600) {
+      return interaction.reply({
+        content: "秒数は 0〜21600 の範囲で指定してください。",
+        ephemeral: true,
+      });
+    }
+
+    if (!targetChannel || typeof targetChannel.setRateLimitPerUser !== "function") {
+      return interaction.reply({
+        content: "指定されたチャンネルではスローモードを設定できません。",
+        ephemeral: true,
+      });
+    }
+
     if (!interaction.member.permissions.has(PermissionsBitField.Flags.ManageChannels)) {
       return interaction.reply({
         content: "このコマンドを実行するには [チャンネルの管理] 権限が必要です。",
@@ -38,7 +52,7 @@ module.exports = {
     }
 
     const botMember = interaction.guild.members.me;
-    if (!botMember.permissionsIn(targetChannel).has(PermissionsBitField.Flags.ManageChannels)) {
+    if (!botMember || !botMember.permissionsIn(targetChannel).has(PermissionsBitField.Flags.ManageChannels)) {
       return interaction.reply({
         content: `${targetChannel} でチャンネルを管理する権限がBotにありません。`,
         ephemeral: true,

@@ -26,9 +26,19 @@ module.exports = {
 
     let host;
     try {
-      host = new URL(rawInput).hostname;
+      host = new URL(rawInput).hostname.replace(/^\[|\]$/g, "").toLowerCase();
     } catch {
       return interaction.editReply("有効なドメインまたはIPアドレスを入力してください。");
+    }
+
+    if (
+      !host ||
+      host === "localhost" ||
+      host === "localhost." ||
+      host.endsWith(".localhost") ||
+      host.endsWith(".localhost.")
+    ) {
+      return interaction.editReply("内部ホストは調査できません。");
     }
 
     if (net.isIP(host) && isPrivateIp(host)) {
@@ -36,7 +46,7 @@ module.exports = {
     }
 
     try {
-      const res = await axios.get(`https://ipwhois.app/json/${host}`, { timeout: 8000 });
+      const res = await axios.get(`https://ipwhois.app/json/${encodeURIComponent(host)}`, { timeout: 8000 });
       const data = res.data;
 
       if (!data.success && data.message) {
@@ -59,7 +69,7 @@ module.exports = {
 
       await interaction.editReply({ embeds: [embed] });
     } catch (err) {
-      console.error("Whois error:", err);
+      console.error("Whois error:", err.response?.status || err.code || err.message);
       const errEmbed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("エラー")

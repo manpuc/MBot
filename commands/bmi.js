@@ -10,22 +10,28 @@ module.exports = {
         description: "体重（kg単位、例: 65.5）",
         type: ApplicationCommandOptionType.Number,
         required: true,
-        minValue: 10,
-        maxValue: 500,
+        min_value: 10,
+        max_value: 500,
       },
       {
         name: "height",
         description: "身長（cm単位、例: 172）",
         type: ApplicationCommandOptionType.Number,
         required: true,
-        minValue: 50,
-        maxValue: 300,
+        min_value: 50,
+        max_value: 300,
       },
     ],
   },
   async execute(interaction) {
     const weight = interaction.options.getNumber("weight");
     const heightCm = interaction.options.getNumber("height");
+    if (weight < 10 || weight > 500 || heightCm < 50 || heightCm > 300) {
+      return interaction.reply({
+        content: "体重は 10〜500 kg、身長は 50〜300 cm の範囲で指定してください。",
+        ephemeral: true,
+      });
+    }
     const heightM = heightCm / 100;
     const bmi = weight / (heightM * heightM);
 

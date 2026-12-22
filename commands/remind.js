@@ -8,7 +8,7 @@ function parseDuration(input) {
     return parseInt(str, 10) * 60;
   }
 
-  const regex = /(?:(\d+)\s*d)?\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*(?:(\d+)\s*s)?/;
+  const regex = /^(?:(\d+)\s*d)?\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*(?:(\d+)\s*s)?$/;
   const match = str.match(regex);
   if (!match || (!match[1] && !match[2] && !match[3] && !match[4])) {
     return null;
@@ -24,6 +24,7 @@ function parseDuration(input) {
 }
 
 module.exports = {
+  parseDuration,
   data: {
     name: "remind",
     description: "指定した時間後に通知（リマインダー）を送ります",
@@ -45,6 +46,13 @@ module.exports = {
   async execute(interaction) {
     const rawTime = interaction.options.getString("time");
     const message = interaction.options.getString("message");
+
+    if (message.length > 1000) {
+      return interaction.reply({
+        content: "リマインド内容は1000文字以内で入力してください。",
+        ephemeral: true,
+      });
+    }
 
     const seconds = parseDuration(rawTime);
     if (!seconds) {

@@ -139,18 +139,22 @@ module.exports = {
     });
 
     collector.on("collect", async (i) => {
-      if (i.user.id !== interaction.user.id) {
-        return i.reply({ content: "他のユーザーのヘルプメニューは操作できません。", ephemeral: true });
+      try {
+        if (i.user.id !== interaction.user.id) {
+          return await i.reply({ content: "他のユーザーのヘルプメニューは操作できません。", ephemeral: true });
+        }
+
+        currentKey = i.values[0];
+        const newEmbed = createHelpEmbed(currentKey);
+        const newRow = createSelectRow(currentKey);
+
+        await i.update({
+          embeds: [newEmbed],
+          components: [newRow],
+        });
+      } catch (err) {
+        console.error("Help menu interaction error:", err);
       }
-
-      currentKey = i.values[0];
-      const newEmbed = createHelpEmbed(currentKey);
-      const newRow = createSelectRow(currentKey);
-
-      await i.update({
-        embeds: [newEmbed],
-        components: [newRow],
-      });
     });
 
     collector.on("end", async () => {

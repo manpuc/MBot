@@ -47,7 +47,7 @@ module.exports = {
     }
 
     const botMember = interaction.guild.members.me;
-    if (!botMember.permissions.has(PermissionsBitField.Flags.ModerateMembers)) {
+    if (!botMember || !botMember.permissions.has(PermissionsBitField.Flags.ModerateMembers)) {
       const embed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("Bot権限エラー")

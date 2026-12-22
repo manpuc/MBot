@@ -46,10 +46,13 @@ module.exports = {
     });
 
     collector.on("end", () => {
+      const description = memoText
+        ? (memoText.length > 4096 ? memoText.slice(0, 4000) + "\n...(長すぎるため省略)" : memoText)
+        : "※記録されたメモはありませんでした。";
       const embedMemo = new EmbedBuilder()
         .setColor("#E841C4")
         .setTitle(`メモ記録結果 (${new Date().toLocaleString("ja-JP")})`)
-        .setDescription(memoText || "※記録されたメモはありませんでした。")
+        .setDescription(description)
         .setTimestamp();
 
       user.send({ embeds: [embedMemo] }).catch(() => { });

@@ -10,8 +10,8 @@ module.exports = {
         description: "削除するメッセージ数（1〜100）",
         type: ApplicationCommandOptionType.Integer,
         required: true,
-        minValue: 1,
-        maxValue: 100,
+        min_value: 1,
+        max_value: 100,
       },
       {
         name: "user",
@@ -34,7 +34,7 @@ module.exports = {
     }
 
     const botMember = interaction.guild.members.me;
-    if (!botMember.permissionsIn(interaction.channel).has(PermissionsBitField.Flags.ManageMessages)) {
+    if (!botMember || !botMember.permissionsIn(interaction.channel).has(PermissionsBitField.Flags.ManageMessages)) {
       return interaction.reply({
         content: "このチャンネルでメッセージを管理する権限がBotにありません。",
         ephemeral: true,
@@ -43,6 +43,12 @@ module.exports = {
 
     const amount = interaction.options.getInteger("amount");
     const targetUser = interaction.options.getUser("user");
+    if (amount < 1 || amount > 100) {
+      return interaction.reply({
+        content: "削除するメッセージ数は 1〜100 の範囲で指定してください。",
+        ephemeral: true,
+      });
+    }
 
     await interaction.deferReply({ ephemeral: true });
 

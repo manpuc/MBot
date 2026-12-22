@@ -1,21 +1,53 @@
 const { EmbedBuilder } = require("discord.js");
+const fs = require('fs');
 const low = require('lowdb');
 const FileSync = require('lowdb/adapters/FileSync');
 const path = require('path');
 const { logError } = require("../utils/errorLogger");
 
 // lowdbの設定
-const adapter = new FileSync(path.join(__dirname, '../data/error_counts.json'));
-const db = low(adapter);
+const dbPath = path.join(__dirname, '../data/error_counts.json');
+const memoryCounts = new Map();
+let db = null;
 
-// ファイルの初期化
-db.defaults({ counts: {} }).write();
+try {
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const adapter = new FileSync(dbPath);
+  db = low(adapter);
+  // ファイルの初期化
+  db.defaults({ counts: {} }).write();
+} catch (initErr) {
+  console.error("Failed to initialize error count store, using in-memory fallback:", initErr.message);
+  db = null;
+}
+
+function readCount(commandName) {
+  if (db) {
+    try {
+      return db.get('counts').get(commandName).value() || 0;
+    } catch (readErr) {
+      console.error("Failed to read error count, using in-memory fallback:", readErr.message);
+    }
+  }
+  return memoryCounts.get(commandName) || 0;
+}
+
+function writeCount(commandName, value) {
+  memoryCounts.set(commandName, value);
+  if (db) {
+    try {
+      db.get('counts').set(commandName, value).write();
+    } catch (writeErr) {
+      console.error("Failed to persist error count, kept in memory:", writeErr.message);
+    }
+  }
+}
 
 /**
  * コマンドの実行成功時にカウントをリセット
  */
 function resetErrorCount(commandName) {
-  db.get('counts').set(commandName, 0).write();
+  writeCount(commandName, 0);
 }
 
 /**
@@ -35,12 +67,12 @@ async function handleCommandError(interaction, error, commandName) {
   logError(commandName, error);
 
   // エラーカウントの更新
-  const currentCount = (db.get('counts').get(commandName).value() || 0) + 1;
-  db.get('counts').set(commandName, currentCount).write();
+  const currentCount = readCount(commandName) + 1;
+  writeCount(commandName, currentCount);
 
   // エラー分類
-  const status = error.response?.status;
-  const isTimeout = error.code === 'ECONNABORTED' || error.message?.includes('timeout');
+  const status = error?.response?.status;
+  const isTimeout = error?.code === 'ECONNABORTED' || Boolean(error?.message?.includes('timeout'));
   
   // Embed生成
   let embed;
@@ -60,7 +92,7 @@ async function handleCommandError(interaction, error, commandName) {
       .setColor("#F1C40F") // 黄
       .setTitle("⚠️ サービス制限中")
       .setDescription(`エラーが続いています。APIのクォータ制限または接続が不安定な可能性があります。\n\n少々お待ちを。`)
-      .setFooter({ text: "MBot PageSpeed Service" })
+      .setFooter({ text: "MBot Service Warning" })
       .setTimestamp();
   } else {
     // 1回目: 一時的エラー

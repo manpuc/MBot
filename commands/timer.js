@@ -6,8 +6,8 @@ module.exports = {
     name: "timer",
     description: "高機能タイマー（一時停止・再開・キャンセル機能付き）",
     options: [
-      { name: "minutes", description: "分数（最大15）", type: 4, required: true },
-      { name: "seconds", description: "秒数（最大59）", type: 4, required: true },
+      { name: "minutes", description: "分数（最大15）", type: 4, required: true, min_value: 0, max_value: 15 },
+      { name: "seconds", description: "秒数（最大59）", type: 4, required: true, min_value: 0, max_value: 59 },
     ],
   },
   async execute(interaction) {
@@ -16,9 +16,9 @@ module.exports = {
     const initialSecs = interaction.options.getInteger("seconds");
     let remaining = initialMins * 60 + initialSecs;
 
-    if (initialMins > 15 || (initialMins === 0 && initialSecs < 1) || initialSecs > 59) {
+    if (initialMins < 0 || initialSecs < 0 || initialMins > 15 || initialSecs > 59 || remaining < 1 || remaining > 15 * 60) {
       return interaction.reply({ 
-        embeds: [new EmbedBuilder().setColor("#FF0000").setDescription("時間の指定が範囲外です（最大15分まで）。")], 
+        embeds: [new EmbedBuilder().setColor("#FF0000").setDescription("時間の指定が範囲外です（1秒〜15分まで）。")], 
         ephemeral: true 
       });
     }
@@ -72,6 +72,7 @@ module.exports = {
             } catch (e) {
               console.error("Timer update error:", e);
               clearInterval(interval);
+              collector.stop('error');
             }
           }
         }
@@ -98,26 +99,30 @@ module.exports = {
       });
 
       collector.on('collect', async (i) => {
-        if (i.user.id !== authorId) {
-          return i.reply({ content: "このタイマーは作成者のみ操作可能です。", ephemeral: true });
-        }
+        try {
+          if (i.user.id !== authorId) {
+            return await i.reply({ content: "このタイマーは作成者のみ操作可能です。", ephemeral: true });
+          }
 
-        if (i.customId === 'timer-cancel') {
-          clearInterval(interval);
-          collector.stop('cancelled');
-          return await i.update({ 
-            embeds: [createEmbed("キャンセル")], 
-            components: [], 
-            content: "タイマーをキャンセルしました。" 
-          });
-        }
+          if (i.customId === 'timer-cancel') {
+            clearInterval(interval);
+            collector.stop('cancelled');
+            return await i.update({ 
+              embeds: [createEmbed("キャンセル")], 
+              components: [], 
+              content: "タイマーをキャンセルしました。" 
+            });
+          }
 
-        if (i.customId === 'timer-pause-resume') {
-          isPaused = !isPaused;
-          await i.update({ 
-            embeds: [createEmbed(isPaused ? "一時停止中" : "計測中")], 
-            components: [getButtons(isPaused)] 
-          });
+          if (i.customId === 'timer-pause-resume') {
+            isPaused = !isPaused;
+            await i.update({ 
+              embeds: [createEmbed(isPaused ? "一時停止中" : "計測中")], 
+              components: [getButtons(isPaused)] 
+            });
+          }
+        } catch (err) {
+          console.error("Timer button error:", err);
         }
       });
 

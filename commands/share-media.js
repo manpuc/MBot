@@ -1,6 +1,6 @@
 const { EmbedBuilder, ApplicationCommandOptionType } = require("discord.js");
 const axios = require("axios");
-const apiKey = process.env.YOUTUBE_API_KEY;
+const { sanitizeText } = require("../utils/errorLogger");
 
 function extractVideoIdFromUrl(url) {
   const regExp = /^(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
@@ -9,13 +9,20 @@ function extractVideoIdFromUrl(url) {
 }
 
 async function getYouTubeVideoInfo(videoUrl) {
+  const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) return null;
   try {
     const videoId = extractVideoIdFromUrl(videoUrl);
     if (!videoId) return null;
 
-    const apiUrl = `https://www.googleapis.com/youtube/v3/videos?id=${videoId}&key=${apiKey}&part=snippet`;
-    const response = await axios.get(apiUrl, { timeout: 5000 });
+    const response = await axios.get("https://www.googleapis.com/youtube/v3/videos", {
+      params: {
+        id: videoId,
+        key: apiKey,
+        part: "snippet",
+      },
+      timeout: 5000,
+    });
     const videoInfo = response.data;
 
     if (videoInfo && videoInfo.items && videoInfo.items.length > 0 && videoInfo.items[0].snippet) {
@@ -29,7 +36,7 @@ async function getYouTubeVideoInfo(videoUrl) {
     }
     return null;
   } catch (error) {
-    console.error("YouTube動画情報取得エラー:", error);
+    console.error("YouTube動画情報取得エラー:", error.response?.status || error.code || sanitizeText(error.message));
     return null;
   }
 }
@@ -64,7 +71,19 @@ module.exports = {
     const isAnonymous = interaction.options.getBoolean("anonymous") ?? false;
     const description = interaction.options.getString("description");
 
-    const videoInfo = await getYouTubeVideoInfo(mediaUrl);
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(mediaUrl);
+      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+        throw new Error("Unsupported protocol");
+      }
+    } catch {
+      const errorEmbed = new EmbedBuilder()
+        .setColor("#E74C3C")
+        .setTitle("エラー")
+        .setDescription("有効な http:// または https:// のURLを入力してください。");
+      return interaction.reply({ embeds: [errorEmbed], ephemeral: true });
+    }
 
     const embed = new EmbedBuilder().setColor("#E841C4");
     if (description) {
@@ -74,27 +93,50 @@ module.exports = {
       embed.setFooter({ text: `送信者: ${interaction.user.tag}`, iconURL: interaction.user.displayAvatarURL() });
     }
 
-    if (videoInfo && videoInfo.isYouTubeVideo) {
-      embed.setImage(videoInfo.thumbnailUrl);
-      embed.setTitle(videoInfo.channelTitle);
-      embed.addFields(
-        { name: "動画タイトル", value: videoInfo.videoTitle },
-        { name: "リンク", value: `[動画を開く](${videoInfo.videoUrl})` }
-      );
+    const isYouTubeWithKey = Boolean(extractVideoIdFromUrl(mediaUrl) && process.env.YOUTUBE_API_KEY);
+    if (isYouTubeWithKey) {
+      await interaction.deferReply();
+      const videoInfo = await getYouTubeVideoInfo(mediaUrl);
 
-      await interaction.reply({ embeds: [embed] });
-    } else {
-      embed.setImage(mediaUrl);
+      if (videoInfo && videoInfo.isYouTubeVideo) {
+        embed.setImage(videoInfo.thumbnailUrl);
+        embed.setTitle(videoInfo.channelTitle);
+        embed.addFields(
+          { name: "動画タイトル", value: videoInfo.videoTitle },
+          { name: "リンク", value: `[動画を開く](${videoInfo.videoUrl})` }
+        );
 
-      try {
-        await interaction.channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+        return interaction.editReply({ embeds: [embed] });
+      }
+    }
+
+    if (!interaction.channel) {
+      const errorEmbed = new EmbedBuilder()
+        .setColor("#E74C3C")
+        .setTitle("エラー")
+        .setDescription("この場所ではメディアを送信できません。");
+      return interaction.deferred
+        ? interaction.editReply({ embeds: [errorEmbed] })
+        : interaction.reply({ embeds: [errorEmbed], ephemeral: true });
+    }
+
+    try {
+      embed.setImage(parsedUrl.href);
+      await interaction.channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+      if (interaction.deferred) {
+        await interaction.editReply({ content: "メディアを共有しました。" });
+      } else {
         await interaction.reply({ content: "メディアを共有しました。", ephemeral: true });
-      } catch (error) {
-        console.error("メディア共有エラー:", error);
-        const errorEmbed = new EmbedBuilder()
-          .setColor("#E74C3C")
-          .setTitle("エラー")
-          .setDescription("画像または動画の送信に失敗しました。有効なURLか確認してください。");
+      }
+    } catch (error) {
+      console.error("メディア共有エラー:", error);
+      const errorEmbed = new EmbedBuilder()
+        .setColor("#E74C3C")
+        .setTitle("エラー")
+        .setDescription("画像または動画の送信に失敗しました。有効なURLか確認してください。");
+      if (interaction.deferred) {
+        await interaction.editReply({ embeds: [errorEmbed] });
+      } else {
         await interaction.reply({ embeds: [errorEmbed], ephemeral: true });
       }
     }

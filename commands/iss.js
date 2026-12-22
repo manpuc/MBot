@@ -1,4 +1,4 @@
-const { EmbedBuilder } = require("discord.js");
+const { EmbedBuilder, AttachmentBuilder } = require("discord.js");
 const axios = require("axios");
 
 module.exports = {
@@ -13,11 +13,6 @@ module.exports = {
       const res = await axios.get("https://api.wheretheiss.at/v1/satellites/25544", { timeout: 8000 });
       const { latitude, longitude, altitude, velocity } = res.data;
 
-      const apiKey = process.env.GEOAPIFY_API_KEY;
-      const mapUrl = apiKey
-        ? `https://maps.geoapify.com/v1/staticmap?style=osm-carto&width=800&height=400&center=lonlat:${longitude},${latitude}&zoom=2&marker=lonlat:${longitude},${latitude};color:%23ff0000;size:medium&apiKey=${apiKey}`
-        : null;
-
       const embed = new EmbedBuilder()
         .setColor("#E841C4")
         .setTitle("国際宇宙ステーション (ISS) の現在位置")
@@ -30,13 +25,33 @@ module.exports = {
         )
         .setTimestamp();
 
-      if (mapUrl) {
-        embed.setImage(mapUrl);
+      const files = [];
+      const apiKey = process.env.GEOAPIFY_API_KEY;
+      if (apiKey) {
+        try {
+          const mapRes = await axios.get("https://maps.geoapify.com/v1/staticmap", {
+            params: {
+              style: "osm-carto",
+              width: 800,
+              height: 400,
+              center: `lonlat:${longitude},${latitude}`,
+              zoom: 2,
+              marker: `lonlat:${longitude},${latitude};color:#ff0000;size:medium`,
+              apiKey,
+            },
+            responseType: "arraybuffer",
+            timeout: 8000,
+          });
+          files.push(new AttachmentBuilder(Buffer.from(mapRes.data), { name: "iss-map.png" }));
+          embed.setImage("attachment://iss-map.png");
+        } catch (mapErr) {
+          console.error("ISS map fetch error:", mapErr.response?.status || mapErr.code || mapErr.message);
+        }
       }
 
-      await interaction.editReply({ embeds: [embed] });
+      await interaction.editReply({ embeds: [embed], files });
     } catch (error) {
-      console.error("ISS APIエラー:", error);
+      console.error("ISS APIエラー:", error.response?.status || error.code || error.message);
       const errorEmbed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("エラー")
