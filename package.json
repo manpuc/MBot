@@ -5,7 +5,8 @@
   "description": "It is Discord.js v14 Bot.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@discordjs/rest": "^2.6.3",

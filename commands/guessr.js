@@ -1,7 +1,5 @@
-const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder } = require("discord.js");
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, ComponentType } = require("discord.js");
 const axios = require("axios");
-
-const GMAPS_KEY = process.env.GMAPS_KEY;
 
 const LOCATIONS = [
   { country: "Japan", lat: 35.6895, lng: 139.6917 },
@@ -18,7 +16,8 @@ module.exports = {
     .setDescription("ストリートビュー画像から国を当てるゲームを開始します"),
 
   async execute(interaction) {
-    if (!GMAPS_KEY) {
+    const gmapsKey = process.env.GMAPS_KEY;
+    if (!gmapsKey) {
       return interaction.reply({
         content: "`GMAPS_KEY` が設定されていません。.env を確認してください。",
         ephemeral: true,
@@ -37,13 +36,14 @@ module.exports = {
     choices.sort(() => Math.random() - 0.5);
 
     const heading = Math.floor(Math.random() * 360);
-    const svUrl = `https://maps.googleapis.com/maps/api/streetview?size=600x400&location=${correct.lat},${correct.lng}&fov=90&heading=${heading}&pitch=0&key=${GMAPS_KEY}`;
+    const svUrl = `https://maps.googleapis.com/maps/api/streetview?size=600x400&location=${correct.lat},${correct.lng}&fov=90&heading=${heading}&pitch=0&key=${gmapsKey}`;
 
     let attachment;
     try {
       const response = await axios.get(svUrl, { responseType: "arraybuffer", timeout: 8000 });
       attachment = new AttachmentBuilder(Buffer.from(response.data), { name: "streetview.jpg" });
     } catch (err) {
+      console.error("Guessr Street View error:", err.response?.status || err.code || err.message);
       return interaction.editReply("Street View 画像の取得に失敗しました。");
     }
 
@@ -65,32 +65,41 @@ module.exports = {
       );
     }
 
-    await interaction.editReply({ embeds: [embed], components: [row], files: [attachment] });
+    const reply = await interaction.editReply({ embeds: [embed], components: [row], files: [attachment] });
 
-    const collector = interaction.channel.createMessageComponentCollector({ time: 15000, max: 1 });
+    const collector = reply.createMessageComponentCollector({ componentType: ComponentType.Button, time: 15000 });
 
     collector.on("collect", async (btn) => {
-      if (btn.user.id !== interaction.user.id) {
-        return btn.reply({ content: "これは他のユーザーのゲームです！", ephemeral: true });
+      try {
+        if (btn.user.id !== interaction.user.id) {
+          return await btn.reply({ content: "これは他のユーザーのゲームです！", ephemeral: true });
+        }
+        const userPick = btn.customId.replace("guess_", "");
+        const isCorrect = userPick === correct.country;
+
+        const resultEmbed = new EmbedBuilder()
+          .setTitle(isCorrect ? `正解！ ${correct.country} でした！` : `不正解… 正解は ${correct.country} でした`)
+          .setColor(isCorrect ? "#2ECC71" : "#E74C3C")
+          .setImage("attachment://streetview.jpg")
+          .setTimestamp();
+
+        await btn.update({ embeds: [resultEmbed], components: [] });
+        collector.stop("answered");
+      } catch (err) {
+        console.error("Guessr collect error:", err);
       }
-      const userPick = btn.customId.replace("guess_", "");
-      const isCorrect = userPick === correct.country;
-
-      const resultEmbed = new EmbedBuilder()
-        .setTitle(isCorrect ? `正解！ ${correct.country} でした！` : `不正解… 正解は ${correct.country} でした`)
-        .setColor(isCorrect ? "#2ECC71" : "#E74C3C")
-        .setImage("attachment://streetview.jpg")
-        .setTimestamp();
-
-      await btn.update({ embeds: [resultEmbed], components: [] });
     });
 
-    collector.on("end", async (collected) => {
-      if (collected.size === 0) {
-        await interaction.editReply({
-          content: `⌛ 時間切れです！正解は **${correct.country}** でした。`,
-          components: [],
-        });
+    collector.on("end", async (_, reason) => {
+      if (reason !== "answered") {
+        try {
+          await interaction.editReply({
+            content: `⌛ 時間切れです！正解は **${correct.country}** でした。`,
+            components: [],
+          });
+        } catch (err) {
+          console.error("Guessr end error:", err);
+        }
       }
     });
   },

@@ -34,12 +34,17 @@ module.exports = {
 
     const randomChoice = choices[Math.floor(Math.random() * choices.length)];
 
+    let choicesList = choices.map(c => `• ${c}`).join("\n");
+    if (choicesList.length > 1000) {
+      choicesList = choicesList.slice(0, 1000) + "\n...";
+    }
+
     const embed = new EmbedBuilder()
       .setColor("#E841C4")
       .setTitle(title)
       .addFields(
         { name: "選ばれた項目", value: `**${randomChoice}**` },
-        { name: "選択肢一覧", value: choices.map(c => `• ${c}`).join("\n") }
+        { name: "選択肢一覧", value: choicesList }
       )
       .setFooter({ text: `全 ${choices.length} 件から選定` })
       .setTimestamp();

@@ -1,5 +1,6 @@
 const { EmbedBuilder, ApplicationCommandOptionType } = require("discord.js");
 const axios = require("axios");
+const { sanitizeText } = require("../utils/errorLogger");
 
 function getVideoId(url) {
   const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
@@ -50,10 +51,14 @@ module.exports = {
     await interaction.deferReply();
 
     try {
-      const res = await axios.get(
-        `https://www.googleapis.com/youtube/v3/videos?id=${videoId}&part=snippet,contentDetails&key=${process.env.YOUTUBE_API_KEY}`,
-        { timeout: 8000 }
-      );
+      const res = await axios.get("https://www.googleapis.com/youtube/v3/videos", {
+        params: {
+          id: videoId,
+          part: "snippet,contentDetails",
+          key: process.env.YOUTUBE_API_KEY,
+        },
+        timeout: 8000,
+      });
 
       const video = res.data.items?.[0];
       if (!video) {
@@ -83,11 +88,11 @@ module.exports = {
 
       await interaction.editReply({ embeds: [embed] });
     } catch (err) {
-      console.error("YouTube動画情報取得エラー:", err);
+      console.error("YouTube動画情報取得エラー:", err.response?.status || err.code || sanitizeText(err.message));
       const errEmbed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("エラー")
-        .setDescription(`動画情報の取得中にエラーが発生しました: ${err.message}`);
+        .setDescription("動画情報の取得中にエラーが発生しました。時間をおいて再試行してください。");
       await interaction.editReply({ embeds: [errEmbed] });
     }
   },

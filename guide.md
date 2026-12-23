@@ -16,17 +16,7 @@
 
 ## ⚙️ 2. Discord Developer Portal の設定
 
-ボットが正常に動作するために、**Privileged Gateway Intents** の有効化が必要です。
-
-1. [Developer Portal](https://discord.com/developers/applications) にアクセス
-2. 自分のボットを選択し、左メニューの **Bot** をクリック
-3. **Privileged Gateway Intents** セクションまでスクロールし、以下のスイッチをすべて **ON** にします。
-   - [ ] **Presence Intent** (存在・アクティビティ情報)
-   - [ ] **Server Members Intent** (メンバーの一覧取得)
-   - [x] **Message Content Intent** (メッセージ内容の読み取り) ← **必須**
-
-> [!IMPORTANT]
-> **Message Content Intent** が無効だと、メッセージの内容や画像、Embeds などをボットが読み取ることができません。
+現在の実装ではスラッシュコマンドおよび非特権の Gateway Intent のみを使用しているため、**Privileged Gateway Intents**（`Presence Intent` / `Server Members Intent` / `Message Content Intent`）の有効化は不要です。
 
 ---
 
@@ -51,7 +41,7 @@ pnpm install
 
 ## 🔐 4. 環境変数の設定
 
-プロジェクトルートに `.env` ファイルを作成し、ボットのトークンを設定します。
+プロジェクトルートに `.env` ファイルを作成し、ボットのトークンとクライアントIDを設定します。
 
 ```bash
 touch .env
@@ -60,7 +50,16 @@ touch .env
 `.env` ファイルの中身を以下のように記述します：
 
 ```env
-DISCORD_TOKEN=あなたのボットトークン here
+DISCORD_BOT_TOKEN=あなたのボットトークン
+DISCORD_BOT_CLIENT_ID=あなたのアプリケーション（クライアント）ID
+
+# 以下は任意（対応コマンド利用時のみ）
+# PAGESPEED_API_KEY=
+# YOUTUBE_API_KEY=
+# UNSPLASH_KEY=
+# GMAPS_KEY=
+# GEOAPIFY_API_KEY=
+# THECATAPI_KEY=
 ```
 
 > [!CAUTION]
@@ -83,25 +82,14 @@ pnpm start
 
 ## 📑 付録: 使用している Gateway Intents
 
-このボットでは以下の Intent を使用しています。正常に動作しない場合は、Portal でこれらが許可されているか確認してください。
+現在の `code.js` では以下の Intent を使用しています。
 
 - `Guilds`
-- `GuildMembers`
-- `GuildBans`
-- `GuildEmojisAndStickers`
-- `GuildIntegrations`
-- `GuildWebhooks`
-- `GuildInvites`
-- `GuildVoiceStates`
-- `GuildPresences`
 - `GuildMessages`
 - `GuildMessageReactions`
-- `GuildMessageTyping`
 - `DirectMessages`
 - `DirectMessageReactions`
-- `DirectMessageTyping`
-- `MessageContent` (必須)
-- `GuildScheduledEvents`
+- `GuildVoiceStates`
 
 ---
 

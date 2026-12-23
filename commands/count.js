@@ -26,12 +26,22 @@ module.exports = {
     let content = interaction.options.getString("text");
     const file = interaction.options.getAttachment("file");
 
+    const MAX_FILE_SIZE = 1024 * 1024; // 1MB
+
     if (!content && file) {
-      if (!file.name.endsWith(".txt")) {
+      if (!file.name || !file.name.toLowerCase().endsWith(".txt")) {
         return interaction.editReply("テキストファイル (.txt) のみ対応しています。");
       }
+      if (typeof file.size === "number" && file.size > MAX_FILE_SIZE) {
+        return interaction.editReply("ファイルサイズは 1MB 以下にしてください。");
+      }
       try {
-        const res = await axios.get(file.url, { timeout: 8000 });
+        const res = await axios.get(file.url, {
+          timeout: 8000,
+          maxContentLength: MAX_FILE_SIZE,
+          responseType: "text",
+          transformResponse: [(data) => data],
+        });
         content = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
       } catch {
         return interaction.editReply("添付ファイルの読み込みに失敗しました。");

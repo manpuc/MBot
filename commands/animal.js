@@ -41,7 +41,7 @@ module.exports = {
 
       await interaction.editReply({ embeds: [embed] });
     } catch (error) {
-      console.error("Animal command error:", error);
+      console.error("Animal command error:", error.response?.status || error.code || error.message);
       const errEmbed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("エラー")

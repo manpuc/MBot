@@ -38,9 +38,15 @@ for (const file of commandFiles) {
 const rest = new REST({ version: "10" }).setToken(process.env.DISCORD_BOT_TOKEN);
 
 async function registerCommands() {
+  const clientId = process.env.DISCORD_BOT_CLIENT_ID || client.user?.id;
+  if (!clientId) {
+    console.error("❌ Error registering commands: DISCORD_BOT_CLIENT_ID is not set and client.user.id is unavailable.");
+    return;
+  }
+
   try {
     await rest.put(
-      Routes.applicationCommands(process.env.DISCORD_BOT_CLIENT_ID),
+      Routes.applicationCommands(clientId),
       { body: commands }
     );
     console.log("✅ Successfully registered application commands with i18n localizations.");
@@ -92,7 +98,7 @@ client.on('guildCreate', (guild) => {
 //});
 
 // ─────────────── Ready ───────────────
-client.on("ready", async () => {
+client.once("ready", async () => {
   console.log(`✅ Logged in as ${client.user.tag}`);
   client.user.setPresence({
     activities: [{ name: "MBotのここがすごい！" }],
@@ -100,6 +106,22 @@ client.on("ready", async () => {
   });
 
   registerCommands();
+});
+
+client.on("error", (err) => {
+  console.error("Discord Client error:", err);
+});
+
+client.on("shardError", (err, shardId) => {
+  console.error(`Discord Shard ${shardId} error:`, err);
+});
+
+client.on("shardDisconnect", (event, shardId) => {
+  console.warn(`Discord Shard ${shardId} disconnected (code: ${event.code})`);
+});
+
+client.on("shardReconnecting", (shardId) => {
+  console.log(`Discord Shard ${shardId} reconnecting...`);
 });
 
 // ─────────────── Interaction ───────────────
@@ -130,10 +152,15 @@ client.on("interactionCreate", async interaction => {
       // クールダウン延長：現在時刻を更新
       cooldowns.set(userId, now);
 
-      return interaction.reply({
-        content: `⏳ クールダウン中です。あと ${remaining} 秒後再度お試しください。`,
-        ephemeral: true
-      });
+      try {
+        await interaction.reply({
+          content: `⏳ クールダウン中です。あと ${remaining} 秒後再度お試しください。`,
+          ephemeral: true
+        });
+      } catch (cooldownErr) {
+        console.error("⚠ クールダウン応答エラー:", cooldownErr);
+      }
+      return;
     }
   }
 
@@ -175,5 +202,7 @@ process.on("uncaughtException", (error) => {
 });
 
 // ─────────────── Botログイン ───────────────
-client.login(process.env.DISCORD_BOT_TOKEN);
+client.login(process.env.DISCORD_BOT_TOKEN).catch((err) => {
+  console.error("❌ Discord login failed:", err.message || err);
+});
 

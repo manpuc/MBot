@@ -10,20 +10,25 @@ const querystring = require("node:querystring");
 
 const MAX_PAYLOAD_SIZE = 64 * 1024; // 最大64KB
 
-http
+const server = http
   .createServer(function(req, res) {
     if (req.method === "POST") {
       let data = "";
+      let receivedBytes = 0;
       let isTooLarge = false;
 
       req.on("data", function(chunk) {
-        data += chunk;
-        if (data.length > MAX_PAYLOAD_SIZE) {
+        if (isTooLarge) return;
+
+        receivedBytes += Buffer.byteLength(chunk);
+        if (receivedBytes > MAX_PAYLOAD_SIZE) {
           isTooLarge = true;
           res.writeHead(413, { "Content-Type": "text/plain" });
           res.end("Payload Too Large");
           req.destroy();
+          return;
         }
+        data += chunk;
       });
 
       req.on("end", function() {
@@ -66,5 +71,9 @@ http
   .listen(process.env.PORT || 3000, () => {
     console.log(`Server listening on port ${process.env.PORT || 3000}`);
   });
+
+server.on("error", (err) => {
+  console.error("HTTP server error:", err);
+});
 
 require("./code.js");
