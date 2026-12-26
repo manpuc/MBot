@@ -15,11 +15,17 @@ module.exports = {
     ],
   },
   async execute(interaction) {
-    const rawUrl = interaction.options.getString("url");
+    const rawUrl = interaction.options.getString("url").trim();
 
-    if (!/^https?:\/\//i.test(rawUrl)) {
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(rawUrl);
+      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+        throw new Error("Unsupported protocol");
+      }
+    } catch {
       return interaction.reply({
-        content: "URLは http:// または https:// で始まる形式で入力してください。",
+        content: "URLは http:// または https:// で始まる正しい形式で入力してください。",
         ephemeral: true,
       });
     }
@@ -29,7 +35,7 @@ module.exports = {
     try {
       const res = await axios.post(
         "https://cleanuri.com/api/v1/shorten",
-        { url: rawUrl },
+        { url: parsedUrl.href },
         { headers: { "Content-Type": "application/json" }, timeout: 8000 }
       );
 

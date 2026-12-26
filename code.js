@@ -4,8 +4,7 @@ const path = require("path");
 const { 
   Client, 
   GatewayIntentBits, 
-  Partials, 
-  EmbedBuilder 
+  Partials
 } = require("discord.js");
 const { REST } = require("@discordjs/rest");
 const { Routes } = require("discord-api-types/v10");
@@ -71,10 +70,6 @@ const client = new Client({
 
 // ─────────────── ギルド参加時 ───────────────
 client.on('guildCreate', (guild) => {
-  const serverData = {
-    name: guild.name,
-    memberCount: guild.memberCount,
-  };
   console.log(`⚡ ボットがサーバーに参加しました: ${guild.name}（${guild.memberCount}人）`);
 });
 

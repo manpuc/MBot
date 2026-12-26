@@ -49,8 +49,8 @@ module.exports = {
       const res = await axios.get(`https://ipwhois.app/json/${encodeURIComponent(host)}`, { timeout: 8000 });
       const data = res.data;
 
-      if (!data.success && data.message) {
-        throw new Error(data.message);
+      if (!data || data.success === false) {
+        throw new Error(data?.message || "Whois情報を取得できませんでした。");
       }
 
       const embed = new EmbedBuilder()

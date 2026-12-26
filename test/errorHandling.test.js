@@ -102,3 +102,86 @@ test("handleCommandError escalates across 1st, 2nd, and 3rd consecutive errors a
   assert.equal(replies.length, 4);
   assert.equal(replies[3].title, "⚠️ 一時的エラー");
 });
+
+test("sanitizeText redacts Bearer, Bot, api_key and handles non-strings safely", () => {
+  const input =
+    "https://example.com?api_key=AAA111 Authorization: Bearer BBB222 Authorization: Bot CCC333";
+  const output = sanitizeText(input);
+  assert.ok(!output.includes("AAA111"));
+  assert.ok(!output.includes("BBB222"));
+  assert.ok(!output.includes("CCC333"));
+  assert.match(output, /api_key=\[REDACTED\]/);
+  assert.match(output, /Bearer \[REDACTED\]/);
+  assert.match(output, /Bot \[REDACTED\]/);
+  assert.equal(sanitizeText(null), "");
+  assert.equal(sanitizeText(undefined), "");
+  assert.equal(sanitizeText(123), "");
+});
+
+test("handleCommandError classifies 429 and timeout errors and isolates counts per command", async () => {
+  const makeInter = (overrides = {}) => {
+    const calls = { replies: [], edits: [] };
+    const interaction = {
+      deferred: false,
+      replied: false,
+      async reply(payload) {
+        calls.replies.push(payload.embeds[0].toJSON());
+      },
+      async editReply(payload) {
+        calls.edits.push(payload.embeds[0].toJSON());
+      },
+      ...overrides,
+    };
+    return { interaction, calls };
+  };
+
+  resetErrorCount("__unit_429__");
+  const r429 = makeInter();
+  await handleCommandError(r429.interaction, { response: { status: 429 }, message: "Too Many Requests" }, "__unit_429__");
+  assert.equal(r429.calls.replies[0].title, "⚠️ クォータ制限");
+
+  for (const err of [
+    { code: "ECONNABORTED", message: "aborted" },
+    { code: "ETIMEDOUT", message: "socket hung up" },
+    new Error("Request Timeout"),
+  ]) {
+    resetErrorCount("__unit_timeout__");
+    const rt = makeInter();
+    await handleCommandError(rt.interaction, err, "__unit_timeout__");
+    assert.equal(rt.calls.replies[0].title, "⚠️ タイムアウト");
+  }
+
+  // Per-command isolation + 4th consecutive error stays outage
+  resetErrorCount("__unit_a__");
+  resetErrorCount("__unit_b__");
+  const ra = makeInter();
+  const rb = makeInter();
+  for (let i = 0; i < 4; i++) {
+    await handleCommandError(ra.interaction, new Error(`err-${i}`), "__unit_a__");
+  }
+  assert.equal(ra.calls.replies[3].title, "❌ サービス障害中");
+  await handleCommandError(rb.interaction, new Error("first-b"), "__unit_b__");
+  assert.equal(rb.calls.replies[0].title, "⚠️ 一時的エラー");
+
+  // Deferred & replied route to editReply
+  resetErrorCount("__unit_deferred__");
+  const rd = makeInter({ deferred: true });
+  await handleCommandError(rd.interaction, new Error("deferred err"), "__unit_deferred__");
+  assert.equal(rd.calls.replies.length, 0);
+  assert.equal(rd.calls.edits.length, 1);
+
+  resetErrorCount("__unit_replied__");
+  const rr = makeInter({ replied: true });
+  await handleCommandError(rr.interaction, new Error("replied err"), "__unit_replied__");
+  assert.equal(rr.calls.replies.length, 0);
+  assert.equal(rr.calls.edits.length, 1);
+
+  // Followup send failure must be swallowed
+  resetErrorCount("__unit_throw__");
+  const rThrow = makeInter({
+    async reply() {
+      throw new Error("Discord interaction expired");
+    },
+  });
+  await assert.doesNotReject(() => handleCommandError(rThrow.interaction, new Error("boom"), "__unit_throw__"));
+});
