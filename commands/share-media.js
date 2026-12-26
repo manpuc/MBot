@@ -26,11 +26,14 @@ async function getYouTubeVideoInfo(videoUrl) {
     const videoInfo = response.data;
 
     if (videoInfo && videoInfo.items && videoInfo.items.length > 0 && videoInfo.items[0].snippet) {
+      const snippet = videoInfo.items[0].snippet;
+      const thumbnails = snippet.thumbnails || {};
+      const thumbnailUrl = thumbnails.high?.url || thumbnails.default?.url || null;
       return {
-        channelTitle: videoInfo.items[0].snippet.channelTitle,
-        videoTitle: videoInfo.items[0].snippet.title,
+        channelTitle: snippet.channelTitle,
+        videoTitle: snippet.title,
         videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
-        thumbnailUrl: videoInfo.items[0].snippet.thumbnails.high?.url || videoInfo.items[0].snippet.thumbnails.default.url,
+        thumbnailUrl,
         isYouTubeVideo: true,
       };
     }
@@ -67,7 +70,7 @@ module.exports = {
     ],
   },
   async execute(interaction) {
-    const mediaUrl = interaction.options.getString("url");
+    const mediaUrl = (interaction.options.getString("url") || "").trim();
     const isAnonymous = interaction.options.getBoolean("anonymous") ?? false;
     const description = interaction.options.getString("description");
 
@@ -87,7 +90,8 @@ module.exports = {
 
     const embed = new EmbedBuilder().setColor("#E841C4");
     if (description) {
-      embed.setDescription(description);
+      const safeDescription = description.length > 4096 ? description.slice(0, 4093) + "..." : description;
+      embed.setDescription(safeDescription);
     }
     if (!isAnonymous) {
       embed.setFooter({ text: `送信者: ${interaction.user.tag}`, iconURL: interaction.user.displayAvatarURL() });
@@ -99,10 +103,14 @@ module.exports = {
       const videoInfo = await getYouTubeVideoInfo(mediaUrl);
 
       if (videoInfo && videoInfo.isYouTubeVideo) {
-        embed.setImage(videoInfo.thumbnailUrl);
-        embed.setTitle(videoInfo.channelTitle);
+        if (videoInfo.thumbnailUrl) {
+          embed.setImage(videoInfo.thumbnailUrl);
+        }
+        const safeChannelTitle = (videoInfo.channelTitle || "YouTube").slice(0, 256);
+        const safeVideoTitle = (videoInfo.videoTitle || "タイトル不明").slice(0, 1024);
+        embed.setTitle(safeChannelTitle);
         embed.addFields(
-          { name: "動画タイトル", value: videoInfo.videoTitle },
+          { name: "動画タイトル", value: safeVideoTitle },
           { name: "リンク", value: `[動画を開く](${videoInfo.videoUrl})` }
         );
 
@@ -129,7 +137,7 @@ module.exports = {
         await interaction.reply({ content: "メディアを共有しました。", ephemeral: true });
       }
     } catch (error) {
-      console.error("メディア共有エラー:", error);
+      console.error("メディア共有エラー:", error?.response?.status || error?.code || sanitizeText(error?.message || ""));
       const errorEmbed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("エラー")

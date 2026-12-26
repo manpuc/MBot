@@ -9,7 +9,7 @@
 始める前に、以下の環境が整っていることを確認してください。
 
 - **Node.js**: v19.x 以上 (v24 推奨)
-- **pnpm**: インストール済みであること (`corepack enable` で有効化可能)
+- **pnpm**: インストール済みであること（`packageManager: pnpm@10.32.1` 準拠、`corepack enable` で有効化可能）
 - **Discord Bot**: [Discord Developer Portal](https://discord.com/developers/applications) で作成済みであること
 
 ---
@@ -54,6 +54,7 @@ DISCORD_BOT_TOKEN=あなたのボットトークン
 DISCORD_BOT_CLIENT_ID=あなたのアプリケーション（クライアント）ID
 
 # 以下は任意（対応コマンド利用時のみ）
+# PORT=3000
 # PAGESPEED_API_KEY=
 # YOUTUBE_API_KEY=
 # UNSPLASH_KEY=
@@ -77,6 +78,12 @@ pnpm start
 
 ログに `✅ Logged in as [ボット名]` と表示されれば成功です！
 スラッシュコマンド（`/`）がサーバーに反映されるまで、少し時間がかかる場合があります（通常は数秒～数分）。
+
+単体テスト（モック使用）は以下のコマンドで実行できます。
+
+```bash
+pnpm test
+```
 
 ---
 

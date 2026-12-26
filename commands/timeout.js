@@ -59,6 +59,13 @@ module.exports = {
     const seconds = interaction.options.getInteger("duration");
     const reason = interaction.options.getString("reason") || "理由は指定されていません";
 
+    if (!Number.isInteger(seconds) || seconds <= 0 || seconds > 2419200) {
+      return interaction.reply({
+        content: "タイムアウト期間は 1秒 〜 28日間 の範囲で指定してください。",
+        ephemeral: true,
+      });
+    }
+
     let targetMember;
     try {
       targetMember = await interaction.guild.members.fetch(targetUser.id);
@@ -100,7 +107,9 @@ module.exports = {
     }
 
     try {
-      await targetMember.timeout(seconds * 1000, `${interaction.user.tag}: ${reason}`);
+      const auditReason = `${interaction.user.tag}: ${reason}`.slice(0, 512);
+      const displayReason = reason.length > 1000 ? reason.slice(0, 1000) + "..." : reason;
+      await targetMember.timeout(seconds * 1000, auditReason);
 
       const expireTimestamp = Math.floor(Date.now() / 1000) + seconds;
 
@@ -111,7 +120,7 @@ module.exports = {
           { name: "対象者", value: `${targetMember} (${targetMember.user.tag})`, inline: true },
           { name: "実行者", value: `${interaction.user} (${interaction.user.tag})`, inline: true },
           { name: "解除予定時刻", value: `<t:${expireTimestamp}:F> (<t:${expireTimestamp}:R>)`, inline: false },
-          { name: "理由", value: reason, inline: false }
+          { name: "理由", value: displayReason, inline: false }
         )
         .setTimestamp();
 

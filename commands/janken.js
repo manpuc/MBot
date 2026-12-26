@@ -86,7 +86,7 @@ module.exports = {
     });
 
     collector.on("end", (collected, reason) => {
-      if (reason === "time" && collected.size === 0) {
+      if (reason === "time") {
         const timeoutEmbed = new EmbedBuilder()
           .setColor("#E74C3C")
           .setTitle("じゃんけん")

@@ -1,5 +1,6 @@
 const { EmbedBuilder, AttachmentBuilder } = require("discord.js");
 const axios = require("axios");
+const { sanitizeText } = require("../utils/errorLogger");
 
 module.exports = {
   data: {
@@ -11,6 +12,9 @@ module.exports = {
 
     try {
       const res = await axios.get("https://api.wheretheiss.at/v1/satellites/25544", { timeout: 8000 });
+      if (!res.data || typeof res.data.latitude !== "number" || typeof res.data.longitude !== "number") {
+        throw new Error("Invalid ISS response");
+      }
       const { latitude, longitude, altitude, velocity } = res.data;
 
       const embed = new EmbedBuilder()
@@ -45,13 +49,13 @@ module.exports = {
           files.push(new AttachmentBuilder(Buffer.from(mapRes.data), { name: "iss-map.png" }));
           embed.setImage("attachment://iss-map.png");
         } catch (mapErr) {
-          console.error("ISS map fetch error:", mapErr.response?.status || mapErr.code || mapErr.message);
+          console.error("ISS map fetch error:", mapErr.response?.status || mapErr.code || sanitizeText(mapErr.message));
         }
       }
 
       await interaction.editReply({ embeds: [embed], files });
     } catch (error) {
-      console.error("ISS APIエラー:", error.response?.status || error.code || error.message);
+      console.error("ISS APIエラー:", error.response?.status || error.code || sanitizeText(error.message));
       const errorEmbed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("エラー")
