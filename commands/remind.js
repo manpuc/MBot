@@ -1,11 +1,12 @@
 const { EmbedBuilder, ApplicationCommandOptionType } = require("discord.js");
 
 function parseDuration(input) {
-  if (!input) return null;
+  if (typeof input !== "string" || !input) return null;
   const str = input.trim().toLowerCase();
 
   if (/^\d+$/.test(str)) {
-    return parseInt(str, 10) * 60;
+    const minutes = parseInt(str, 10);
+    return minutes > 0 ? minutes * 60 : null;
   }
 
   const regex = /^(?:(\d+)\s*d)?\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*(?:(\d+)\s*s)?$/;

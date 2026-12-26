@@ -27,41 +27,99 @@ function isPrivateIp(ip) {
   }
 
   if (net.isIPv6(cleaned)) {
-    // ::1 loopback / :: unspecified (including expanded forms)
-    if (
-      cleaned === "::1" ||
-      cleaned === "::" ||
-      cleaned === "0:0:0:0:0:0:0:1" ||
-      cleaned === "0:0:0:0:0:0:0:0"
-    ) {
+    const groups = expandIpv6(cleaned);
+    if (!groups) return true;
+
+    // :: unspecified / ::1 loopback
+    const firstSixZero =
+      groups[0] === 0 &&
+      groups[1] === 0 &&
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0 &&
+      groups[5] === 0;
+    if (firstSixZero && groups[6] === 0 && (groups[7] === 0 || groups[7] === 1)) {
       return true;
     }
 
-    // IPv4-mapped IPv6 (dotted form, e.g. ::ffff:127.0.0.1)
-    const dottedMapped = cleaned.match(/^(?:(?:0*:){0,5}|::)ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-    if (dottedMapped) {
-      return isPrivateIp(dottedMapped[1]);
-    }
-
-    // IPv4-mapped IPv6 (hex form normalized by URL parser, e.g. ::ffff:7f00:1)
-    const hexMapped = cleaned.match(/^(?:(?:0*:){0,5}|::)ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
-    if (hexMapped) {
-      const high = parseInt(hexMapped[1], 16);
-      const low = parseInt(hexMapped[2], 16);
-      const ipv4 = `${(high >> 8) & 255}.${high & 255}.${(low >> 8) & 255}.${low & 255}`;
-      return isPrivateIp(ipv4);
+    // IPv4-mapped (::ffff:0:0/96)
+    const isIpv4Mapped =
+      groups[0] === 0 &&
+      groups[1] === 0 &&
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0 &&
+      groups[5] === 0xffff;
+    // IPv4-translated (::ffff:0:0:0/96)
+    const isIpv4Translated =
+      groups[0] === 0 &&
+      groups[1] === 0 &&
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0xffff &&
+      groups[5] === 0;
+    // NAT64 well-known prefix (64:ff9b::/96)
+    const isNat64 =
+      groups[0] === 0x0064 &&
+      groups[1] === 0xff9b &&
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0 &&
+      groups[5] === 0;
+    if (isIpv4Mapped || isIpv4Translated || firstSixZero || isNat64) {
+      return isPrivateIp(groupsToIpv4(groups[6], groups[7]));
     }
 
     // fe80::/10 (Link-local)
-    if (/^fe[89ab][0-9a-f]:/.test(cleaned)) return true;
+    if ((groups[0] & 0xffc0) === 0xfe80) return true;
     // fc00::/7 (Unique local)
-    if (/^f[cd][0-9a-f]{2}:/.test(cleaned)) return true;
+    if ((groups[0] & 0xfe00) === 0xfc00) return true;
     // ff00::/8 (Multicast)
-    if (/^ff[0-9a-f]{2}:/.test(cleaned)) return true;
+    if ((groups[0] & 0xff00) === 0xff00) return true;
     return false;
   }
 
   return true; // 不明な形式は安全のため拒否
+}
+
+function groupsToIpv4(high, low) {
+  return `${(high >> 8) & 255}.${high & 255}.${(low >> 8) & 255}.${low & 255}`;
+}
+
+function expandIpv6(ip) {
+  const doubleColonParts = ip.split("::");
+  if (doubleColonParts.length > 2) return null;
+
+  const parseSide = (side) => {
+    if (!side) return [];
+    const tokens = side.split(":");
+    const result = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      if (token.includes(".")) {
+        if (i !== tokens.length - 1 || !net.isIPv4(token)) return null;
+        const octets = token.split(".").map(Number);
+        result.push((octets[0] << 8) | octets[1]);
+        result.push((octets[2] << 8) | octets[3]);
+      } else {
+        if (!/^[0-9a-f]{1,4}$/i.test(token)) return null;
+        result.push(parseInt(token, 16));
+      }
+    }
+    return result;
+  };
+
+  if (doubleColonParts.length === 2) {
+    const left = parseSide(doubleColonParts[0]);
+    const right = parseSide(doubleColonParts[1]);
+    if (!left || !right) return null;
+    const missing = 8 - (left.length + right.length);
+    if (missing < 1) return null;
+    return [...left, ...new Array(missing).fill(0), ...right];
+  }
+
+  const full = parseSide(ip);
+  return full && full.length === 8 ? full : null;
 }
 
 async function validateSafeUrl(urlString) {

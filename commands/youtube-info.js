@@ -10,13 +10,16 @@ function getVideoId(url) {
 function parseDuration(d) {
   if (!d) return "不明";
   const m = d.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
-  const hours = m?.[1] ? `${m[1]}時間` : "";
-  const mins = m?.[2] ? `${m[2]}分` : "0分";
-  const secs = m?.[3] ? `${m[3]}秒` : "0秒";
+  if (!m || (!m[1] && !m[2] && !m[3])) return "不明";
+  const hours = m[1] ? `${m[1]}時間` : "";
+  const mins = m[2] ? `${m[2]}分` : "0分";
+  const secs = m[3] ? `${m[3]}秒` : "0秒";
   return `${hours}${mins}${secs}`;
 }
 
 module.exports = {
+  getVideoId,
+  parseDuration,
   data: {
     name: "youtube-info",
     description: "YouTube動画の詳細情報（タイトル、投稿者、再生時間など）を表示します",
@@ -82,9 +85,16 @@ module.exports = {
           { name: "再生時間", value: parseDuration(video.contentDetails?.duration), inline: true }
         )
         .setDescription(truncatedDesc || "説明文はありません。")
-        .setThumbnail(video.snippet.thumbnails.maxres?.url || video.snippet.thumbnails.high?.url || video.snippet.thumbnails.default?.url)
         .setFooter({ text: `動画ID: ${videoId}` })
         .setTimestamp();
+
+      const thumbnailUrl =
+        video.snippet.thumbnails?.maxres?.url ||
+        video.snippet.thumbnails?.high?.url ||
+        video.snippet.thumbnails?.default?.url;
+      if (thumbnailUrl) {
+        embed.setThumbnail(thumbnailUrl);
+      }
 
       await interaction.editReply({ embeds: [embed] });
     } catch (err) {

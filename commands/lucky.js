@@ -90,6 +90,7 @@ module.exports = {
 
         if (round >= 32) {
           isGameOver = true;
+          const clearRate = (1 / (2 ** round)) * 100;
           await btn.update({
             embeds: [
               new EmbedBuilder()
@@ -97,7 +98,7 @@ module.exports = {
                 .setTitle("完全制覇！全32ラウンドクリア！")
                 .setDescription(
                   `**全32ラウンド成功！**\n` +
-                  `達成確率：**${formatPercent(successRate)}**\n` +
+                  `達成確率：**${formatPercent(clearRate)}**\n` +
                   `驚異的な強運の持ち主です！おめでとうございます！`
                 )
                 .setTimestamp(),

@@ -72,7 +72,7 @@ async function handleCommandError(interaction, error, commandName) {
 
   // エラー分類
   const status = error?.response?.status;
-  const isTimeout = error?.code === 'ECONNABORTED' || Boolean(error?.message?.includes('timeout'));
+  const isTimeout = error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT' || (typeof error?.message === 'string' && /timeout/i.test(error.message));
   
   // Embed生成
   let embed;

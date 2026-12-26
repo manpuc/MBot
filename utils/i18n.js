@@ -25,7 +25,7 @@ for (const loc of SUPPORTED_LOCALES) {
  * Discordのロケール文字列（en-US, zh-CNなど）を短縮形（en, zhなど）に正規化
  */
 function normalizeLocale(locale) {
-  if (!locale) return DEFAULT_LOCALE;
+  if (!locale || typeof locale !== "string") return DEFAULT_LOCALE;
   const lower = locale.toLowerCase();
   if (lower.startsWith("en")) return "en";
   if (lower.startsWith("zh")) return "zh";
@@ -41,12 +41,13 @@ function normalizeLocale(locale) {
  * @param {object} [params] - 埋め込みパラメータ (例: { name: "taro" })
  */
 function t(locale, keyPath, params = {}) {
+  if (typeof keyPath !== "string" || keyPath.length === 0) return "";
   const normLoc = normalizeLocale(locale);
   const keys = keyPath.split(".");
 
   let val = translations[normLoc];
   for (const k of keys) {
-    if (val && typeof val === "object" && k in val) {
+    if (val && typeof val === "object" && Object.hasOwn(val, k)) {
       val = val[k];
     } else {
       val = null;
@@ -58,7 +59,7 @@ function t(locale, keyPath, params = {}) {
   if (val === null || val === undefined) {
     let fallback = translations[DEFAULT_LOCALE];
     for (const k of keys) {
-      if (fallback && typeof fallback === "object" && k in fallback) {
+      if (fallback && typeof fallback === "object" && Object.hasOwn(fallback, k)) {
         fallback = fallback[k];
       } else {
         fallback = null;
@@ -70,8 +71,11 @@ function t(locale, keyPath, params = {}) {
 
   if (typeof val === "string") {
     // テンプレート置換: {variable}
+    const safeParams = params && typeof params === "object" ? params : null;
     return val.replace(/\{(\w+)\}/g, (_, placeholder) => {
-      return placeholder in params ? params[placeholder] : `{${placeholder}}`;
+      return safeParams && Object.hasOwn(safeParams, placeholder) && safeParams[placeholder] !== undefined
+        ? safeParams[placeholder]
+        : `{${placeholder}}`;
     });
   }
 
