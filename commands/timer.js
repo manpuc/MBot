@@ -60,6 +60,12 @@ module.exports = {
       // エラーカウントリセット
       await handleCommandError(interaction, null, commandName);
 
+      // --- ボタン操作コレクター ---
+      const collector = response.createMessageComponentCollector({
+        componentType: ComponentType.Button,
+        time: (initialMins * 60 + initialSecs + 60) * 1000 // タイマー時間 + 60秒
+      });
+
       // --- タイマーロジック ---
       const interval = setInterval(async () => {
         if (!isPaused) {
@@ -91,12 +97,6 @@ module.exports = {
           } catch (e) {}
         }
       }, 1000);
-
-      // --- ボタン操作コレクター ---
-      const collector = response.createMessageComponentCollector({
-        componentType: ComponentType.Button,
-        time: (initialMins * 60 + initialSecs + 60) * 1000 // タイマー時間 + 60秒
-      });
 
       collector.on('collect', async (i) => {
         try {

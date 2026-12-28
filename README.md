@@ -14,8 +14,9 @@
 
 ## 📦 技術スタック
 
-- **Runtime**: Node.js
-- **Library**: discord.js
+- **Runtime**: Node.js (`>= 19.0.0`)
+- **Package Manager**: pnpm (`packageManager: pnpm@10.32.1`)
+- **Library**: discord.js (v14)
 - **Commands**: スラッシュコマンド（`/`）対応
 
 ---
@@ -104,6 +105,7 @@ pnpm install
 # DISCORD_BOT_TOKEN=your_bot_token
 # DISCORD_BOT_CLIENT_ID=your_client_id
 # 任意（各コマンドで使用）:
+# PORT=3000
 # PAGESPEED_API_KEY=...
 # YOUTUBE_API_KEY=...
 # UNSPLASH_KEY=...

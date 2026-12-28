@@ -11,7 +11,7 @@ module.exports = {
     }
 
     const guild = interaction.guild;
-    const iconURL = guild.iconURL({ format: "png", dynamic: true, size: 1024 });
+    const iconURL = guild.iconURL({ extension: "png", size: 1024 });
 
     if (!iconURL) {
       return interaction.reply({ content: "このサーバーにはアイコンが設定されていません。", ephemeral: true });

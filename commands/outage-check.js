@@ -18,8 +18,8 @@ module.exports = {
   async execute(interaction) {
     await interaction.deferReply({ ephemeral: true });
 
-    let rawUrl = interaction.options.getString("url");
-    if (!/^https?:\/\//i.test(rawUrl)) {
+    let rawUrl = interaction.options.getString("url").trim();
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(rawUrl)) {
       rawUrl = "http://" + rawUrl;
     }
 
@@ -77,7 +77,7 @@ module.exports = {
         .addFields(
           { name: "URL", value: currentUrl },
           { name: "結果", value: "**オフライン または 応答なし**" },
-          { name: "エラー内容", value: `\`${error.message}\`` }
+          { name: "エラー内容", value: `\`${String(error?.message || "不明なエラー").slice(0, 1000)}\`` }
         )
         .setFooter({ text: "5秒以内に応答がない場合オフラインと判定します" });
       await interaction.editReply({ embeds: [embed] });
