@@ -20,8 +20,9 @@ module.exports = {
     ],
   },
   async execute(interaction) {
-    const rawChoices = interaction.options.getString("choices");
-    const title = interaction.options.getString("title") || "ランダム抽選結果";
+    const rawChoices = interaction.options.getString("choices") || "";
+    const rawTitle = interaction.options.getString("title") || "ランダム抽選結果";
+    const title = rawTitle.length > 256 ? rawTitle.slice(0, 253) + "..." : rawTitle;
 
     const choices = rawChoices.trim().split(/\s+/).filter(c => c.length > 0);
 
@@ -33,6 +34,7 @@ module.exports = {
     }
 
     const randomChoice = choices[Math.floor(Math.random() * choices.length)];
+    const safeChoice = randomChoice.length > 1000 ? randomChoice.slice(0, 1000) + "..." : randomChoice;
 
     let choicesList = choices.map(c => `• ${c}`).join("\n");
     if (choicesList.length > 1000) {
@@ -43,7 +45,7 @@ module.exports = {
       .setColor("#E841C4")
       .setTitle(title)
       .addFields(
-        { name: "選ばれた項目", value: `**${randomChoice}**` },
+        { name: "選ばれた項目", value: `**${safeChoice}**` },
         { name: "選択肢一覧", value: choicesList }
       )
       .setFooter({ text: `全 ${choices.length} 件から選定` })

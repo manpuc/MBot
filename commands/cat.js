@@ -1,5 +1,6 @@
 const { EmbedBuilder } = require("discord.js");
 const axios = require("axios");
+const { sanitizeText } = require("../utils/errorLogger");
 
 module.exports = {
   data: {
@@ -14,7 +15,7 @@ module.exports = {
         timeout: 8000,
       });
 
-      if (!response.data || response.data.length === 0) {
+      if (!Array.isArray(response.data) || response.data.length === 0 || !response.data[0]?.url) {
         return interaction.editReply("猫の画像が見つかりませんでした。");
       }
 
@@ -27,7 +28,7 @@ module.exports = {
 
       await interaction.editReply({ embeds: [embed] });
     } catch (error) {
-      console.error("Cat API error:", error.response?.status || error.code || error.message);
+      console.error("Cat API error:", error.response?.status || error.code || sanitizeText(error.message));
       const errEmbed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("エラー")

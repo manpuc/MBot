@@ -24,32 +24,44 @@ module.exports = {
         description: "締め切りまでの時間（分、最大1440分）",
         type: ApplicationCommandOptionType.Integer,
         required: true,
+        min_value: 1,
+        max_value: 1440,
       },
     ],
   },
   async execute(interaction) {
-    const title = interaction.options.getString("title");
-    const explanatory = interaction.options.getString("explanatory");
+    const title = interaction.options.getString("title") || "";
+    const explanatory = interaction.options.getString("explanatory") || "";
     const time = interaction.options.getInteger("time");
 
-    if (time <= 0 || time > 1440) {
+    if (!Number.isInteger(time) || time <= 0 || time > 1440) {
       return interaction.reply({
         content: "時間は 1分 〜 1440分（24時間）の間で指定してください。",
         ephemeral: true,
       });
     }
 
+    if (!interaction.channel) {
+      return interaction.reply({
+        content: "この場所では抽選を開始できません。",
+        ephemeral: true,
+      });
+    }
+
+    const safeTitle = title.length > 240 ? title.slice(0, 237) + "..." : title;
+    const safeExplanatory = explanatory.length > 3800 ? explanatory.slice(0, 3797) + "..." : explanatory;
+
     const endTimestamp = Math.floor(Date.now() / 1000) + time * 60;
 
     const embed = new EmbedBuilder()
-      .setTitle(`抽選: ${title}`)
+      .setTitle(`抽選: ${safeTitle}`)
       .setColor(15221188)
-      .setDescription(`${explanatory}\n\nリアクションを押して参加！\n終了時刻: <t:${endTimestamp}:R> (<t:${endTimestamp}:f>)`)
+      .setDescription(`${safeExplanatory}\n\nリアクションを押して参加！\n終了時刻: <t:${endTimestamp}:R> (<t:${endTimestamp}:f>)`)
       .setFooter({ text: `主催者: ${interaction.user.tag}` });
 
     // インタラクションには即座に応答（3秒ルール回避）
-    const pollMessage = await interaction.channel.send({ embeds: [embed] });
-    await interaction.reply({ content: `抽選「${title}」を開始しました。`, ephemeral: true });
+    const pollMessage = await interaction.channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+    await interaction.reply({ content: `抽選「${safeTitle}」を開始しました。`, ephemeral: true });
 
     try {
       await pollMessage.react("🎫");

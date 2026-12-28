@@ -11,7 +11,7 @@ module.exports = {
     }
 
     const channel = interaction.channel;
-    if (!channel.isTextBased()) {
+    if (!channel || !channel.isTextBased()) {
       return interaction.reply({ content: "テキストチャンネルで使用してください。", ephemeral: true });
     }
 

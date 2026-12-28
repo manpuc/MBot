@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder } = require("discord.js");
 const axios = require("axios");
+const { sanitizeText } = require("../utils/errorLogger");
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -29,19 +30,19 @@ module.exports = {
       });
 
       const photo = response.data;
-      if (!photo || !photo.urls) return interaction.editReply("画像が見つかりませんでした。");
+      if (!photo || !photo.urls?.regular) return interaction.editReply("画像が見つかりませんでした。");
 
       const embed = new EmbedBuilder()
         .setColor("#E841C4")
         .setTitle("ランダムな動物")
         .setImage(photo.urls.regular)
-        .setFooter({ text: `Photo by ${photo.user.name} on Unsplash` })
-        .setURL(photo.links.html)
+        .setFooter({ text: `Photo by ${photo.user?.name || "Unknown"} on Unsplash` })
         .setTimestamp();
+      if (photo.links?.html) embed.setURL(photo.links.html);
 
       await interaction.editReply({ embeds: [embed] });
     } catch (error) {
-      console.error("Animal command error:", error.response?.status || error.code || error.message);
+      console.error("Animal command error:", error.response?.status || error.code || sanitizeText(error.message));
       const errEmbed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("エラー")

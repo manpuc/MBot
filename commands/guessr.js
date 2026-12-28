@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, ComponentType } = require("discord.js");
 const axios = require("axios");
+const { sanitizeText } = require("../utils/errorLogger");
 
 const LOCATIONS = [
   { country: "Japan", lat: 35.6895, lng: 139.6917 },
@@ -43,7 +44,7 @@ module.exports = {
       const response = await axios.get(svUrl, { responseType: "arraybuffer", timeout: 8000 });
       attachment = new AttachmentBuilder(Buffer.from(response.data), { name: "streetview.jpg" });
     } catch (err) {
-      console.error("Guessr Street View error:", err.response?.status || err.code || err.message);
+      console.error("Guessr Street View error:", err.response?.status || err.code || sanitizeText(err.message));
       return interaction.editReply("Street View 画像の取得に失敗しました。");
     }
 
