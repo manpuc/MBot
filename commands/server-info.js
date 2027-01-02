@@ -20,7 +20,7 @@ module.exports = {
     const embed = new EmbedBuilder()
       .setColor("#E841C4")
       .setTitle(`${guild.name} のサーバー情報`)
-      .setThumbnail(guild.iconURL({ dynamic: true, size: 256 }))
+      .setThumbnail(guild.iconURL({ size: 256 }))
       .addFields(
         { name: "サーバーID", value: `\`${guild.id}\``, inline: true },
         { name: "サーバー所有者", value: `<@${guild.ownerId}>`, inline: true },

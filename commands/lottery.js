@@ -70,7 +70,7 @@ module.exports = {
     }
 
     activeGiveaways.set(pollMessage.id, {
-      title,
+      title: safeTitle,
       channelId: interaction.channel.id,
       endTime: Date.now() + time * 60 * 1000,
     });
@@ -91,15 +91,15 @@ module.exports = {
 
         if (validParticipants.size === 0) {
           const noWinnerEmbed = new EmbedBuilder()
-            .setTitle(`抽選結果: ${title}`)
-            .setColor("FF0000")
+            .setTitle(`抽選結果: ${safeTitle}`)
+            .setColor("#FF0000")
             .setDescription("参加者がいなかったため、当選者はいませんでした。");
           return fetchedMsg.reply({ embeds: [noWinnerEmbed] });
         }
 
         const winner = validParticipants.random();
         const winnerEmbed = new EmbedBuilder()
-          .setTitle(`抽選結果: ${title}`)
+          .setTitle(`抽選結果: ${safeTitle}`)
           .setColor(15221188)
           .setDescription(`当選者は **${winner}** (<@${winner.id}>) です。`);
 

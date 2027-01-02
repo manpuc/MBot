@@ -46,7 +46,7 @@ module.exports = {
       }
 
       const embed = new EmbedBuilder()
-        .setColor("E841C4")
+        .setColor("#E841C4")
         .setTitle(`Banリスト (合計: ${bannedMembers.size}人)`)
         .setDescription(description || "リストが空です。");
 

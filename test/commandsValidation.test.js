@@ -388,6 +388,56 @@ test("/whois rejects internal/private targets and handles success===false withou
   }
 });
 
+test("/outage-check truncates >1024-char URLs, /shorten rejects non-http result_url, and /whois truncates >256-char titles", async () => {
+  const shorten = require("../commands/shorten");
+  const whois = require("../commands/whois");
+  const origGet = axios.get;
+  const origPost = axios.post;
+  const origErr = console.error;
+  console.error = () => {};
+  try {
+    // /outage-check URL field <= 1024
+    const longUrl = `http://8.8.8.8/${"a".repeat(1200)}`;
+    axios.get = async (url) => {
+      if (url.startsWith("https://ipwhois.app/")) {
+        return { data: { success: true, ip: "8.8.8.8", country: "US", country_code: "US" } };
+      }
+      return { status: 200, statusText: "OK", headers: {}, data: { destroy() {} } };
+    };
+    {
+      const { interaction, calls } = makeMockInteraction({ options: { getString: () => longUrl } });
+      await outageCheck.execute(interaction);
+      const urlField = calls.edits[0].embeds[0].toJSON().fields[0].value;
+      assert.ok(urlField.length <= 1024);
+      assert.ok(urlField.endsWith("..."));
+    }
+
+    // /shorten rejects javascript: result_url
+    axios.post = async () => ({ data: { result_url: "javascript:alert(1)" } });
+    {
+      const { interaction, calls } = makeMockInteraction({
+        options: { getString: () => "https://example.com/long" },
+      });
+      await shorten.execute(interaction);
+      assert.equal(calls.edits[0].embeds[0].toJSON().title, "エラー");
+    }
+
+    // /whois truncates title > 256
+    {
+      const longHost = `${"a".repeat(60)}.${"b".repeat(60)}.${"c".repeat(60)}.${"d".repeat(60)}.${"e".repeat(30)}.example.com`;
+      const { interaction, calls } = makeMockInteraction({ options: { getString: () => longHost } });
+      await whois.execute(interaction);
+      const embed = calls.edits[0].embeds[0].toJSON();
+      assert.ok(embed.title.length <= 256);
+      assert.ok(embed.title.endsWith("..."));
+    }
+  } finally {
+    axios.get = origGet;
+    axios.post = origPost;
+    console.error = origErr;
+  }
+});
+
 test("/say validates content bounds and disables mentions", async () => {
   const say = require("../commands/say");
   for (const bad of ["   ", "x".repeat(2001)]) {

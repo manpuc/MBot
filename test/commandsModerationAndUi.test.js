@@ -479,6 +479,75 @@ test("/lottery enforces schema bounds, guards channel/time, truncates text, and 
   }
 });
 
+test("/lottery timeout callback truncates >256-char result embed titles and resolves #FF0000 color", async () => {
+  const origSetTimeout = global.setTimeout;
+  const scheduled = [];
+  global.setTimeout = (fn, ms) => {
+    scheduled.push({ fn, ms });
+    return 0;
+  };
+  try {
+    const runWithParticipants = async (participants) => {
+      scheduled.length = 0;
+      const replies = [];
+      const pollMsg = {
+        id: "poll-long",
+        async react() {},
+        reactions: {
+          cache: new Map([
+            [
+              "🎫",
+              {
+                users: {
+                  fetch: async () => ({
+                    filter: (pred) => {
+                      const kept = participants.filter(pred);
+                      return { size: kept.length, random: () => kept[0] };
+                    },
+                  }),
+                },
+              },
+            ],
+          ]),
+        },
+        async reply(payload) {
+          replies.push(payload);
+        },
+      };
+      const { interaction } = makeMockInteraction({
+        channel: {
+          id: "c1",
+          async send() {
+            return pollMsg;
+          },
+          messages: {
+            fetch: async () => pollMsg,
+          },
+        },
+        options: {
+          getString: (name) => (name === "title" ? "L".repeat(300) : "desc"),
+          getInteger: () => 5,
+        },
+      });
+      await lottery.execute(interaction);
+      assert.equal(scheduled.length, 1);
+      await scheduled[0].fn();
+      assert.equal(replies.length, 1);
+      return replies[0].embeds[0].toJSON();
+    };
+
+    const noWinner = await runWithParticipants([{ id: "b1", bot: true }]);
+    assert.ok(noWinner.title.length <= 256);
+    assert.equal(noWinner.color, 0xff0000);
+
+    const winner = await runWithParticipants([{ id: "u9", bot: false, toString: () => "<@u9>" }]);
+    assert.ok(winner.title.length <= 256);
+    assert.match(winner.description, /<@u9>/);
+  } finally {
+    global.setTimeout = origSetTimeout;
+  }
+});
+
 test("/first-word guards guild, null/non-text channel, empty messages, and builds valid link", async () => {
   {
     const { interaction, calls } = makeMockInteraction({ guild: null });

@@ -131,7 +131,7 @@ setInterval(() => {
       cooldowns.delete(userId);
     }
   }
-}, 60 * 1000);
+}, 60 * 1000).unref();
 
 client.on("interactionCreate", async interaction => {
   if (!interaction.isCommand()) return;
