@@ -36,8 +36,8 @@ module.exports = {
       } catch {}
     }
 
-    const globalAvatarUrl = targetUser.displayAvatarURL({ dynamic: true, size: 1024, extension: "png" });
-    const serverAvatarUrl = member?.avatarURL({ dynamic: true, size: 1024, extension: "png" });
+    const globalAvatarUrl = targetUser.displayAvatarURL({ size: 1024, extension: "png" });
+    const serverAvatarUrl = member?.avatarURL({ size: 1024, extension: "png" });
 
     let displayUrl = globalAvatarUrl;
     let isServerAvatar = false;

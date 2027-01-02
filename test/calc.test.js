@@ -35,4 +35,13 @@ test("/calc reports division by zero as an ephemeral error", async () => {
   assert.equal(reply.ephemeral, true);
   assert.equal(embed.title, "計算エラー");
   assert.equal(embed.description, "0で除算することはできません。");
+  assert.equal(embed.color, 0xff0000);
+});
+
+test("/calc trims and bounds whitespace-padded >1024-char formulas safely", async () => {
+  const { embed } = await runCalc(" ".repeat(1100) + "1+2" + " ".repeat(50));
+  assert.equal(embed.title, "計算結果");
+  assert.equal(embed.fields[0].value, "`1+2`");
+  assert.ok(embed.fields[0].value.length <= 1024);
+  assert.equal(embed.fields[1].value, "`3`");
 });

@@ -19,7 +19,7 @@ module.exports = {
   async execute(interaction) {
     await interaction.deferReply({ ephemeral: true });
 
-    let rawInput = interaction.options.getString("target").trim();
+    let rawInput = (interaction.options.getString("target") || "").trim();
     if (!/^https?:\/\//i.test(rawInput)) {
       rawInput = "http://" + rawInput;
     }
@@ -53,9 +53,12 @@ module.exports = {
         throw new Error(data?.message || "Whois情報を取得できませんでした。");
       }
 
+      const title = `Whois情報: ${host}`;
+      const safeTitle = title.length > 256 ? title.slice(0, 253) + "..." : title;
+
       const embed = new EmbedBuilder()
         .setColor("#E841C4")
-        .setTitle(`Whois情報: ${host}`)
+        .setTitle(safeTitle)
         .addFields(
           { name: "IPアドレス", value: data.ip || "不明", inline: true },
           { name: "国・地域", value: `${data.country || "不明"} (${data.country_code || "-"})`, inline: true },
@@ -73,7 +76,7 @@ module.exports = {
       const errEmbed = new EmbedBuilder()
         .setColor("#E74C3C")
         .setTitle("エラー")
-        .setDescription(`Whois情報の取得に失敗しました: ${err.message}`);
+        .setDescription(`Whois情報の取得に失敗しました: ${String(err?.message || "不明なエラー").slice(0, 1000)}`);
       await interaction.editReply({ embeds: [errEmbed] });
     }
   },

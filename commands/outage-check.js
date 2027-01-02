@@ -18,7 +18,7 @@ module.exports = {
   async execute(interaction) {
     await interaction.deferReply({ ephemeral: true });
 
-    let rawUrl = interaction.options.getString("url").trim();
+    let rawUrl = (interaction.options.getString("url") || "").trim();
     if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(rawUrl)) {
       rawUrl = "http://" + rawUrl;
     }
@@ -60,22 +60,24 @@ module.exports = {
       }
 
       const isSuccess = response.status >= 200 && response.status < 400;
+      const displayUrl = currentUrl.length > 1024 ? currentUrl.slice(0, 1021) + "..." : currentUrl;
 
       const embed = new EmbedBuilder()
         .setColor(isSuccess ? "#2ECC71" : "#F1C40F")
         .setTitle("サーバーステータス")
         .addFields(
-          { name: "URL", value: currentUrl },
+          { name: "URL", value: displayUrl },
           { name: "ステータス", value: `**応答あり (${response.status} ${response.statusText || ""})**` }
         )
         .setFooter({ text: "応答を正常に取得しました" });
       await interaction.editReply({ embeds: [embed] });
     } catch (error) {
+      const displayUrl = currentUrl.length > 1024 ? currentUrl.slice(0, 1021) + "..." : currentUrl;
       const embed = new EmbedBuilder()
         .setColor("#FF0000")
         .setTitle("サーバーステータス")
         .addFields(
-          { name: "URL", value: currentUrl },
+          { name: "URL", value: displayUrl },
           { name: "結果", value: "**オフライン または 応答なし**" },
           { name: "エラー内容", value: `\`${String(error?.message || "不明なエラー").slice(0, 1000)}\`` }
         )

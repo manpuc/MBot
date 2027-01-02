@@ -15,7 +15,7 @@ module.exports = {
     ],
   },
   async execute(interaction) {
-    const rawUrl = interaction.options.getString("url").trim();
+    const rawUrl = (interaction.options.getString("url") || "").trim();
 
     let parsedUrl;
     try {
@@ -40,7 +40,9 @@ module.exports = {
       );
 
       const shortUrl = res.data?.result_url;
-      if (!shortUrl) throw new Error("短縮URLが生成されませんでした。");
+      if (typeof shortUrl !== "string" || !/^https?:\/\//i.test(shortUrl)) {
+        throw new Error("短縮URLが生成されませんでした。");
+      }
 
       const embed = new EmbedBuilder()
         .setColor("#E841C4")
